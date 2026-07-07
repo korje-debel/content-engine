@@ -1,0 +1,26 @@
+id: event_proposal
+category: proposals
+type: projector
+title: Event Proposal
+renderer: markdown
+sections:
+  - id: overview
+    title: Overview
+    facts: [company.name, event.name, event.summary]
+    instruction: "Introduce the event and who is proposing it, in 2-3 sentences."
+  - id: event
+    title: The Event
+    facts: [event.name, event.date, event.location, event.format]
+    instruction: "Describe what the event is, when and where. Use [TBD] for unknowns."
+  - id: audience
+    title: Audience & Reach
+    facts: [event.audience, event.reach]
+    instruction: "Describe the expected audience and reach. Do not invent numbers; use [TBD]."
+  - id: sponsorship
+    title: Partnership & Sponsorship
+    facts: [event.sponsorship_ask, event.sponsor_benefits]
+    instruction: "Explain the sponsorship ask and what the partner gets. Use [TBD] if unknown."
+  - id: next_steps
+    title: Next Steps
+    facts: [contact.email]
+    instruction: "Close with a clear next step to confirm the partnership."

@@ -1,0 +1,30 @@
+id: business_proposal
+category: proposals
+type: projector
+title: Business Proposal
+renderer: markdown
+sections:
+  - id: overview
+    title: Overview
+    facts: [company.name, proposal.client, proposal.summary]
+    instruction: "Open with who is proposing to whom and the one-line summary of the proposal."
+  - id: understanding
+    title: Understanding Your Needs
+    facts: [proposal.client_need]
+    instruction: "Restate the client's need/goal in 2-3 sentences to show understanding."
+  - id: approach
+    title: Proposed Approach
+    facts: [proposal.approach, solution.description]
+    instruction: "Describe the approach and what will be delivered, in a short paragraph."
+  - id: deliverables
+    title: Deliverables
+    facts: [proposal.deliverables]
+    instruction: "List the concrete deliverables as bullet points. Use [TBD] if not provided."
+  - id: pricing
+    title: Investment
+    facts: [proposal.pricing]
+    instruction: "State the pricing/investment plainly. Use [TBD] if not provided."
+  - id: next_steps
+    title: Next Steps
+    facts: [contact.email]
+    instruction: "Close with a clear next step and how to proceed."

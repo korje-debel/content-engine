@@ -1,0 +1,26 @@
+id: investor_faq
+category: fundraising
+type: projector
+title: Investor FAQ
+renderer: markdown
+sections:
+  - id: business
+    title: What do you do?
+    facts: [company.tagline, solution.description, problem.headline]
+    instruction: "Answer as a crisp FAQ entry: what the company does and the problem it solves."
+  - id: market
+    title: How big is the opportunity?
+    facts: [market.size, market.target_customer]
+    instruction: "Answer the market-size question. Do not invent figures; use [TBD] if unknown."
+  - id: traction
+    title: What traction do you have?
+    facts: [traction.summary]
+    instruction: "Answer honestly. If pre-traction, say so plainly."
+  - id: team
+    title: Who is the team?
+    facts: [team.founders]
+    instruction: "Answer with the founding team and why they're suited to this."
+  - id: use_of_funds
+    title: What are you raising and why?
+    facts: [fundraising.ask]
+    instruction: "Answer with the ask and what it funds. Use [TBD] if not provided."

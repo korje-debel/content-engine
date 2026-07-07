@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint & types
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dev,llm,api,mcp]"
+      - name: Ruff (lint)
+        run: ruff check src tests
+      - name: Ruff (format)
+        run: ruff format --check src tests
+      - name: Pyright
+        run: pyright src
+
+  test:
+    name: Test (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - run: pip install -e ".[dev,llm,api,mcp]"
+      - name: Pytest
+        run: pytest -q
+
+  e2e-pdf:
+    name: End-to-end PDF (Chromium)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dev,pdf]"
+      - name: Install Chromium
+        run: python -m playwright install --with-deps chromium
+      - name: PDF render test
+        run: pytest -q tests/test_pdf.py
+
+  build:
+    name: Build & check package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install build twine
+      - name: Build sdist + wheel
+        run: python -m build
+      - name: Verify metadata & bundled data files
+        run: |
+          twine check dist/*
+          python - <<'PY'
+          import zipfile, glob, sys
+          wheel = glob.glob("dist/*.whl")[0]
+          names = zipfile.ZipFile(wheel).namelist()
+          yaml = [n for n in names if n.endswith(".yaml") and "builtin_recipes" in n]
+          assert yaml, "built-in recipe YAML files are missing from the wheel"
+          assert any(n.endswith("py.typed") for n in names), "py.typed marker missing"
+          print(f"OK: {len(yaml)} recipe files + py.typed bundled")
+          PY

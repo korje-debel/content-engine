@@ -1,0 +1,13 @@
+id: cold_email
+category: fundraising
+type: projector
+title: Cold Outreach Email
+renderer: markdown
+sections:
+  - id: email
+    title: Email
+    facts: [company.name, company.tagline, traction.summary, fundraising.ask]
+    instruction: >
+      Write a short, specific cold outreach email (under 150 words): a one-line hook,
+      what the company does, the single most compelling proof point, and a clear ask
+      for a short call. Plain and direct — no hype. Use [TBD] for anything unknown.

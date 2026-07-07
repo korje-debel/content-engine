@@ -1,0 +1,26 @@
+id: company_profile
+category: business
+type: projector
+title: Company Profile
+renderer: markdown
+sections:
+  - id: about
+    title: About
+    facts: [company.name, company.tagline, company.stage]
+    instruction: "Introduce the company: who it is, what it does, and its stage, in 2-3 sentences."
+  - id: what_we_do
+    title: What We Do
+    facts: [problem.headline, solution.description]
+    instruction: "Explain the problem addressed and the product, in a short paragraph."
+  - id: market
+    title: Market & Customers
+    facts: [market.target_customer, market.size]
+    instruction: "Describe who the customers are and the market. Use [TBD] for unknown figures."
+  - id: team
+    title: Team
+    facts: [team.founders]
+    instruction: "Introduce the founding team in 1-2 sentences."
+  - id: contact
+    title: Contact
+    facts: [contact.email]
+    instruction: "A single line with the contact. Use [TBD] if not provided."

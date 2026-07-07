@@ -1,0 +1,107 @@
+"""HTTP API — the TypeScript / web integration seam.
+
+A thin FastAPI wrapper over ``service.py`` so a TS product (or any HTTP client)
+can drive the engine: list recipes, read/write the brain, research, generate a
+branded document, and generate a theme. FastAPI + uvicorn are an optional
+dependency (``pip install 'content-engine[api]'``), imported lazily.
+
+Run it with ``ce-serve`` (defaults to 127.0.0.1:8000).
+"""
+
+from __future__ import annotations
+
+import os
+
+from content_engine import service
+from content_engine.errors import ContentEngineError
+
+
+def build_app():
+    """Construct the FastAPI app. Requires the [api] extra."""
+
+    from fastapi import Body, FastAPI, HTTPException, Query
+
+    app = FastAPI(title="content-engine", version="0.1.0")
+
+    def _guard(fn, *args, **kwargs):
+        try:
+            return fn(*args, **kwargs)
+        except ContentEngineError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/recipes")
+    def recipes():
+        return service.list_recipes()
+
+    @app.get("/facts")
+    def facts(workspace: str = Query(...), domain: str | None = None):
+        return _guard(service.list_facts, workspace, domain)
+
+    @app.post("/facts")
+    def set_fact(body: dict = Body(...)):
+        return _guard(
+            service.set_fact,
+            body["workspace"],
+            body["key"],
+            body["value"],
+            body.get("source", "founder"),
+            body.get("confidence", "high"),
+            body.get("visibility", "internal"),
+        )
+
+    @app.get("/status")
+    def status(workspace: str = Query(...), stage: str | None = None):
+        return _guard(service.brain_status, workspace, stage)
+
+    @app.post("/generate")
+    def generate(body: dict = Body(...)):
+        return _guard(
+            service.generate_document,
+            body["workspace"],
+            body["recipe"],
+            body.get("format", "html"),
+            body.get("instance", "default"),
+            body.get("answers"),
+            body.get("mock", False),
+        )
+
+    @app.post("/research")
+    def research(body: dict = Body(...)):
+        return _guard(
+            service.research,
+            body["workspace"],
+            body.get("topic"),
+            body.get("fill"),
+            body.get("mock", False),
+        )
+
+    @app.post("/theme")
+    def theme(body: dict = Body(...)):
+        return _guard(
+            service.generate_theme,
+            body["workspace"],
+            body["describe"],
+            body.get("save", False),
+            body.get("mock", False),
+        )
+
+    return app
+
+
+def main() -> None:
+    try:
+        app = build_app()
+        import uvicorn
+    except ImportError:
+        import sys
+
+        sys.stderr.write(
+            "The HTTP API needs FastAPI + uvicorn. Install with "
+            "`pip install 'content-engine[api]'`.\n"
+        )
+        raise SystemExit(1) from None
+    uvicorn.run(app, host=os.getenv("CE_HOST", "127.0.0.1"), port=int(os.getenv("CE_PORT", "8000")))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,305 @@
+"""The Engine — turns brain facts into a rendered document.
+
+Orchestration only: it reads the brain, drafts sections via a module, persists
+them, and renders. It never prompts the user — interactive review lives in the
+CLI, which calls the fine-grained methods (missing_facts, draft_section,
+save_section, render). The non-interactive ``generate`` runs the whole flow for
+scripts, CI, and tests.
+"""
+
+from __future__ import annotations
+
+import datetime
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import yaml
+
+from content_engine.brain import Confidence, Visibility
+from content_engine.llm.base import LLMClient, default_client
+from content_engine.modules import MODULES_BY_TYPE, Module, SectionDraft
+from content_engine.recipes import RECIPES, Recipe, get_recipe, load_recipe_dir
+from content_engine.renderers import AssembledDoc, RenderSection, get_renderer
+from content_engine.research.base import FactRequest, ResearchedFact, WebResearcher
+from content_engine.workspace import Workspace
+
+
+@dataclass
+class GenerateResult:
+    recipe_id: str
+    instance: str
+    sections: list[SectionDraft]
+    output_path: Path | None = None
+    missing_facts: list[str] = field(default_factory=list)
+
+
+@dataclass
+class ConflictProposal:
+    """A researched fact that contradicts a known one — needs human approval."""
+
+    key: str
+    existing_value: str
+    existing_visibility: Visibility
+    researched: ResearchedFact
+
+
+@dataclass
+class ResearchOutcome:
+    applied: list[ResearchedFact] = field(default_factory=list)  # new gaps, written
+    corroborated: list[ResearchedFact] = field(default_factory=list)  # already known, unchanged
+    conflicts: list[ConflictProposal] = field(default_factory=list)  # need approval, not written
+
+
+class Engine:
+    def __init__(self, workspace: Workspace, llm: LLMClient | None = None):
+        self.ws = workspace
+        self.llm = llm or default_client()
+        # Built-in recipes, overridden/extended by the workspace's own recipes/.
+        self.catalog = {**RECIPES, **load_recipe_dir(self.ws.root / "recipes")}
+
+    # ---- recipe / fact planning -------------------------------------------
+
+    def recipe(self, recipe_id: str) -> Recipe:
+        return get_recipe(recipe_id, self.catalog)
+
+    def missing_facts(self, recipe_id: str) -> list[str]:
+        known = self.ws.brain.keys()
+        return [k for k in self.recipe(recipe_id).required_keys() if k not in known]
+
+    def _facts_for(self, keys: list[str]) -> dict[str, str]:
+        out: dict[str, str] = {}
+        for key in keys:
+            fact = self.ws.brain.get(key)
+            if fact is not None:
+                out[key] = fact.value
+        return out
+
+    def record_answer(
+        self,
+        key: str,
+        value: str,
+        *,
+        asserted: str | None = None,
+        visibility: Visibility = Visibility.EXTERNAL_SAFE,
+    ) -> None:
+        """Write a generation-time answer back into the brain (source: founder)."""
+
+        self.ws.brain.set(
+            key,
+            value,
+            source="founder",
+            confidence=Confidence.HIGH,
+            asserted=asserted or _today(),
+            visibility=visibility,
+        )
+
+    # ---- drafting ----------------------------------------------------------
+
+    def _module(self, recipe: Recipe) -> Module:
+        cls = MODULES_BY_TYPE.get(recipe.type)
+        if cls is None:
+            raise NotImplementedError(f"No module for recipe type '{recipe.type}' yet.")
+        return cls(self.llm)
+
+    def draft_section(
+        self, recipe_id: str, section_id: str, *, notes: str | None = None
+    ) -> SectionDraft:
+        recipe = self.recipe(recipe_id)
+        spec = next((s for s in recipe.sections if s.id == section_id), None)
+        if spec is None:
+            raise KeyError(f"Recipe '{recipe_id}' has no section '{section_id}'.")
+        facts = self._facts_for(spec.fact_keys)
+        body = self._module(recipe).draft(spec, facts, recipe_title=recipe.title, notes=notes)
+        return SectionDraft(
+            section_id=spec.id,
+            title=spec.title,
+            body=body,
+            status="drafted",
+            facts_used=list(facts.keys()),
+        )
+
+    # ---- artifact persistence ---------------------------------------------
+
+    def instance_dir(self, recipe_id: str, instance: str) -> Path:
+        category = self.recipe(recipe_id).category
+        return self.ws.root / "artifacts" / category / recipe_id / instance
+
+    def save_section(self, recipe_id: str, instance: str, draft: SectionDraft) -> Path:
+        sections = self.instance_dir(recipe_id, instance) / "sections"
+        sections.mkdir(parents=True, exist_ok=True)
+        path = sections / f"{draft.section_id}.md"
+        front = {
+            "section": draft.section_id,
+            "recipe": recipe_id,
+            "title": draft.title,
+            "status": draft.status,
+        }
+        path.write_text(
+            f"---\n{yaml.safe_dump(front, sort_keys=False)}---\n{draft.body.strip()}\n",
+            encoding="utf-8",
+        )
+        return path
+
+    def saved_sections(self, recipe_id: str, instance: str) -> list[SectionDraft]:
+        recipe = self.recipe(recipe_id)
+        sections_dir = self.instance_dir(recipe_id, instance) / "sections"
+        drafts: list[SectionDraft] = []
+        for spec in recipe.sections:  # preserve recipe order
+            path = sections_dir / f"{spec.id}.md"
+            if path.exists():
+                drafts.append(_load_section(path))
+        return drafts
+
+    # ---- rendering ---------------------------------------------------------
+
+    def render(
+        self, recipe_id: str, instance: str = "default", renderer: str | None = None
+    ) -> Path:
+        recipe = self.recipe(recipe_id)
+        drafts = [d for d in self.saved_sections(recipe_id, instance) if d.status != "skipped"]
+        doc = AssembledDoc(
+            company=self.ws.name,
+            doc_title=recipe.title,
+            subtitle=self._fact("company.tagline"),
+            sections=[RenderSection(title=d.title, body=d.body) for d in drafts],
+            meta=self._cover_meta(),
+        )
+        r = get_renderer(renderer or recipe.renderer)
+        out_dir = self.instance_dir(recipe_id, instance) / "output"
+        return r.render(doc, self.ws.theme, out_dir, basename=recipe_id)
+
+    def _fact(self, key: str) -> str:
+        fact = self.ws.brain.get(key)
+        return fact.value if fact else ""
+
+    def _cover_meta(self) -> dict[str, str]:
+        meta = {
+            "stage": self._fact("company.stage"),
+            "contact": self._fact("contact.email"),
+            "date": _today(),
+            "confidentiality": "Confidential",
+        }
+        return {k: v for k, v in meta.items() if v}
+
+    # ---- research (collector) ---------------------------------------------
+
+    def research(
+        self,
+        topic: str,
+        requests: list[FactRequest],
+        *,
+        researcher: WebResearcher,
+        asserted: str | None = None,
+    ) -> ResearchOutcome:
+        """Search the web and sort candidate facts into the brain.
+
+        Genuine gaps are written automatically (source: the found URL). Facts that
+        merely confirm what's known are reported, not rewritten. Facts that
+        contradict a known value are returned as proposals — never auto-written —
+        for the caller to approve.
+        """
+
+        asserted = asserted or _today()
+        outcome = ResearchOutcome()
+        for fact in researcher.research(topic, requests):
+            existing = self.ws.brain.get(fact.key)
+            if existing is None:
+                self.ws.brain.set(
+                    fact.key,
+                    fact.value,
+                    source=fact.source,
+                    confidence=fact.confidence,
+                    asserted=asserted,
+                    visibility=Visibility.EXTERNAL_SAFE,  # web data is public
+                )
+                outcome.applied.append(fact)
+            elif existing.value.strip() == fact.value.strip():
+                outcome.corroborated.append(fact)
+            else:
+                outcome.conflicts.append(
+                    ConflictProposal(
+                        key=fact.key,
+                        existing_value=existing.value,
+                        existing_visibility=existing.visibility,
+                        researched=fact,
+                    )
+                )
+        return outcome
+
+    def accept_researched(self, proposal: ConflictProposal, *, asserted: str | None = None) -> None:
+        """Approve a conflicting researched fact — it overwrites, preserving sensitivity."""
+
+        self.ws.brain.set(
+            proposal.key,
+            proposal.researched.value,
+            source=proposal.researched.source,
+            confidence=proposal.researched.confidence,
+            asserted=asserted or _today(),
+            visibility=proposal.existing_visibility,
+            force=True,
+        )
+
+    def record_dispute(self, proposal: ConflictProposal, *, asserted: str | None = None) -> None:
+        """Keep the existing value but record the researched one as a dispute."""
+
+        self.ws.brain.set(
+            proposal.key,
+            proposal.researched.value,
+            source=proposal.researched.source,
+            confidence=proposal.researched.confidence,
+            asserted=asserted or _today(),
+            visibility=proposal.existing_visibility,
+        )
+
+    # ---- non-interactive one-shot -----------------------------------------
+
+    def generate(
+        self,
+        recipe_id: str,
+        *,
+        instance: str = "default",
+        answers: dict[str, str] | None = None,
+        renderer: str | None = None,
+        asserted: str | None = None,
+    ) -> GenerateResult:
+        """Draft → auto-approve → save → render, with no prompting."""
+
+        for key, value in (answers or {}).items():
+            self.record_answer(key, value, asserted=asserted)
+
+        recipe = self.recipe(recipe_id)
+        drafts: list[SectionDraft] = []
+        for spec in recipe.sections:
+            draft = self.draft_section(recipe_id, spec.id)
+            draft.status = "approved"
+            self.save_section(recipe_id, instance, draft)
+            drafts.append(draft)
+
+        output = self.render(recipe_id, instance, renderer)
+        return GenerateResult(
+            recipe_id=recipe_id,
+            instance=instance,
+            sections=drafts,
+            output_path=output,
+            missing_facts=self.missing_facts(recipe_id),
+        )
+
+
+def _today() -> str:
+    return datetime.date.today().isoformat()
+
+
+def _load_section(path: Path) -> SectionDraft:
+    text = path.read_text(encoding="utf-8")
+    front: dict = {}
+    body = text
+    if text.startswith("---"):
+        _, _, rest = text.partition("---\n")
+        raw_front, _, body = rest.partition("\n---\n")
+        front = yaml.safe_load(raw_front) or {}
+    return SectionDraft(
+        section_id=str(front.get("section", path.stem)),
+        title=str(front.get("title", path.stem.title())),
+        body=body.strip(),
+        status=str(front.get("status", "approved")),
+    )

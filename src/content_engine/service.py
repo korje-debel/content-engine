@@ -1,0 +1,133 @@
+"""Service layer — plain functions returning JSON-serialisable results.
+
+This is the shared core the MCP server (and any other front end) wraps. Each
+function loads a workspace and calls the library, exactly like the CLI does, but
+returns dicts instead of printing. Keeping this separate means the MCP surface is
+thin and fully testable without an MCP client.
+"""
+
+from __future__ import annotations
+
+from content_engine.brain import Confidence, Visibility
+from content_engine.engine import Engine
+from content_engine.fact_descriptions import RESEARCHABLE, describe
+from content_engine.llm.base import default_client
+from content_engine.recipes import list_recipes as _list_recipes
+from content_engine.research.base import FactRequest, default_researcher
+from content_engine.theme import generate_theme_spec, save_theme_spec, theme_from_mapping
+from content_engine.workspace import Workspace
+
+
+def list_recipes() -> list[dict]:
+    """List the document recipes that can be generated."""
+
+    return [{"id": r.id, "title": r.title, "type": r.type} for r in _list_recipes()]
+
+
+def list_facts(workspace: str, domain: str | None = None) -> list[dict]:
+    """List the company's known facts (optionally within one domain)."""
+
+    brain = Workspace.load(workspace).brain
+    facts = brain.domain(domain) if domain else brain.all()
+    return [
+        {
+            "key": f.key,
+            "value": f.value,
+            "source": f.source,
+            "confidence": f.confidence.value,
+            "visibility": f.visibility.value,
+            "disputed": f.is_disputed,
+        }
+        for f in facts
+    ]
+
+
+def set_fact(
+    workspace: str,
+    key: str,
+    value: str,
+    source: str = "founder",
+    confidence: str = "high",
+    visibility: str = "internal",
+) -> dict:
+    """Set or update one company fact (records provenance)."""
+
+    import datetime
+
+    ws = Workspace.load(workspace)
+    result = ws.brain.set(
+        key,
+        value,
+        source=source,
+        confidence=Confidence(confidence),
+        asserted=datetime.date.today().isoformat(),
+        visibility=Visibility(visibility),
+    )
+    return {"key": key, "result": result.value}
+
+
+def brain_status(workspace: str, stage: str | None = None) -> dict:
+    """Report brain completeness and gaps for the company's stage."""
+
+    ws = Workspace.load(workspace)
+    report = ws.brain.status(stage or ws.stage)
+    return {
+        "stage": report.stage,
+        "completeness": round(report.completeness, 2),
+        "present": report.present,
+        "missing": report.missing,
+    }
+
+
+def generate_document(
+    workspace: str,
+    recipe: str,
+    format: str = "html",
+    instance: str = "default",
+    answers: dict[str, str] | None = None,
+    mock: bool = False,
+) -> dict:
+    """Generate a document from the company brain and return the output path."""
+
+    ws = Workspace.load(workspace)
+    engine = Engine(ws, llm=default_client(mock=mock))
+    result = engine.generate(recipe, instance=instance, answers=answers or {}, renderer=format)
+    return {
+        "recipe": recipe,
+        "output_path": str(result.output_path),
+        "sections": [s.section_id for s in result.sections],
+        "missing_facts": result.missing_facts,
+    }
+
+
+def research(
+    workspace: str, topic: str | None = None, fill: list[str] | None = None, mock: bool = False
+) -> dict:
+    """Web-research facts and auto-fill gaps (conflicts are returned, not written)."""
+
+    ws = Workspace.load(workspace)
+    engine = Engine(ws)
+    keys = fill or [k for k in ws.brain.status(ws.stage).missing if k in RESEARCHABLE]
+    if not keys:
+        return {"filled": [], "conflicts": []}
+    requests = [FactRequest(k, describe(k)) for k in keys]
+    subject = topic or ws.name
+    outcome = engine.research(subject, requests, researcher=default_researcher(mock=mock))
+    return {
+        "filled": [{"key": f.key, "value": f.value, "source": f.source} for f in outcome.applied],
+        "conflicts": [
+            {"key": c.key, "known": c.existing_value, "researched": c.researched.value}
+            for c in outcome.conflicts
+        ],
+    }
+
+
+def generate_theme(workspace: str, describe: str, save: bool = False, mock: bool = False) -> dict:
+    """Generate a design theme from a description; optionally save it to the workspace."""
+
+    ws = Workspace.load(workspace)
+    spec = generate_theme_spec(describe, default_client(mock=mock))
+    theme_from_mapping(spec)  # validates it builds
+    if save:
+        save_theme_spec(ws.root / "brand", spec)
+    return {"spec": spec, "saved": save}

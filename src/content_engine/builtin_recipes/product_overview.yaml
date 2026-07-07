@@ -1,0 +1,26 @@
+id: product_overview
+category: product
+type: projector
+title: Product Overview
+renderer: markdown
+sections:
+  - id: overview
+    title: Overview
+    facts: [company.name, solution.description]
+    instruction: "Introduce the product and what it does, in 2-3 sentences."
+  - id: problem
+    title: The Problem It Solves
+    facts: [problem.headline, market.target_customer]
+    instruction: "Describe the problem and who has it, in a short paragraph."
+  - id: how_it_works
+    title: How It Works
+    facts: [product.how_it_works, solution.description]
+    instruction: "Explain how the product works at a high level. Use [TBD] if details are unknown."
+  - id: capabilities
+    title: Key Capabilities
+    facts: [product.capabilities]
+    instruction: "List the main capabilities as bullet points. Use [TBD] if not provided."
+  - id: security
+    title: Security & Trust
+    facts: [product.security]
+    instruction: "Summarise the security/trust posture. Use [TBD] if not provided; never invent claims."

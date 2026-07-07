@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 168" width="700" height="168" role="img" aria-label="content-engine">
+  <g transform="translate(34,48)">
+    <rect x="0" y="0" width="66" height="66" rx="13" fill="none" stroke="#4FB894" stroke-width="3.5"/>
+    <rect x="21" y="21" width="24" height="24" rx="3" transform="rotate(45 33 33)" fill="#4FB894"/>
+  </g>
+  <text x="128" y="86" font-family="'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif" font-size="54" font-weight="600" fill="#EDF0EA">content<tspan fill="#4FB894">·</tspan>engine</text>
+  <text x="130" y="120" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" letter-spacing="2.6" fill="#9AA39A">A COMPANY BRAIN, PROJECTED INTO BRANDED DOCUMENTS</text>
+</svg>

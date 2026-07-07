@@ -1,0 +1,40 @@
+name: Bug report
+description: Something isn't working as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear description of the bug, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Commands, a minimal recipe/theme/workspace, and the output.
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: content-engine version
+      placeholder: "0.1.0 (or a git SHA)"
+    validations:
+      required: true
+  - type: dropdown
+    id: interface
+    attributes:
+      label: Interface
+      options: [CLI, MCP, HTTP API, Python library]
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Python & OS
+      placeholder: "Python 3.12, Windows 11"
+    validations:
+      required: true

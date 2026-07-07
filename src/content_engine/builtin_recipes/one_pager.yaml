@@ -1,0 +1,18 @@
+id: one_pager
+category: business
+type: projector
+title: One-Pager
+renderer: markdown
+sections:
+  - id: summary
+    title: Summary
+    facts: [company.name, company.tagline, solution.description]
+    instruction: "One tight paragraph: what the company does and for whom."
+  - id: problem_solution
+    title: Problem & Solution
+    facts: [problem.headline, solution.description]
+    instruction: "One short paragraph pairing the problem with the solution."
+  - id: ask
+    title: The Ask
+    facts: [fundraising.ask]
+    instruction: "One line stating the ask. Use [TBD] if not provided."
