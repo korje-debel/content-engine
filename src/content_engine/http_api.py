@@ -29,9 +29,39 @@ def build_app():
         except ContentEngineError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+    @app.post("/workspace")
+    def workspace(body: dict = Body(...)):
+        return _guard(service.create_workspace, body["workspace"], body["name"])
+
     @app.get("/recipes")
     def recipes():
         return service.list_recipes()
+
+    @app.get("/file")
+    def file(workspace: str = Query(...), path: str = Query(...)):
+        from pathlib import Path
+
+        from fastapi.responses import FileResponse
+
+        ws_root = Path(workspace).resolve()
+        target = Path(path)
+        if not target.is_absolute():
+            target = ws_root / target
+        target = target.resolve()
+        if not target.is_relative_to(ws_root):
+            raise HTTPException(status_code=400, detail="Path is outside the workspace.")
+        if not target.is_file():
+            raise HTTPException(status_code=404, detail="File not found.")
+        media_types = {
+            ".pdf": "application/pdf",
+            ".html": "text/html",
+            ".md": "text/markdown",
+        }
+        return FileResponse(
+            target,
+            media_type=media_types.get(target.suffix, "application/octet-stream"),
+            filename=target.name,
+        )
 
     @app.get("/facts")
     def facts(workspace: str = Query(...), domain: str | None = None):

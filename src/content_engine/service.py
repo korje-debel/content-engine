@@ -15,7 +15,21 @@ from content_engine.llm.base import default_client
 from content_engine.recipes import list_recipes as _list_recipes
 from content_engine.research.base import FactRequest, default_researcher
 from content_engine.theme import generate_theme_spec, save_theme_spec, theme_from_mapping
-from content_engine.workspace import Workspace
+from content_engine.workspace import Workspace, scaffold
+
+
+def create_workspace(workspace: str, name: str) -> dict:
+    """Scaffold a workspace for *name* at path *workspace* (idempotent)."""
+
+    from pathlib import Path
+
+    from content_engine.config import CONFIG_FILENAME
+
+    root = Path(workspace)
+    if (root / CONFIG_FILENAME).exists():
+        return {"workspace": workspace, "created": False}
+    scaffold(root, name)
+    return {"workspace": workspace, "created": True}
 
 
 def list_recipes() -> list[dict]:
