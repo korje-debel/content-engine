@@ -35,7 +35,10 @@ def create_workspace(workspace: str, name: str) -> dict:
 def list_recipes() -> list[dict]:
     """List the document recipes that can be generated."""
 
-    return [{"id": r.id, "title": r.title, "type": r.type} for r in _list_recipes()]
+    return [
+        {"id": r.id, "title": r.title, "type": r.type, "category": r.category}
+        for r in _list_recipes()
+    ]
 
 
 def list_facts(workspace: str, domain: str | None = None) -> list[dict]:
