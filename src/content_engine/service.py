@@ -41,6 +41,76 @@ def list_recipes() -> list[dict]:
     ]
 
 
+def recipe_detail(workspace: str, recipe: str) -> dict:
+    """The section structure of a recipe plus, per section, which facts the
+    brain already has and which it still needs — the data a document-canvas
+    UI renders section slots and inline questions from."""
+
+    ws = Workspace.load(workspace)
+    engine = Engine(ws)
+    spec = engine.recipe(recipe)
+
+    sections = []
+    for section in spec.sections:
+        facts = []
+        for key in section.fact_keys:
+            fact = ws.brain.get(key)
+            facts.append(
+                {"key": key, "present": fact is not None, "value": fact.value if fact else None}
+            )
+        sections.append(
+            {
+                "id": section.id,
+                "title": section.title,
+                "instruction": section.instruction,
+                "facts": facts,
+            }
+        )
+
+    return {
+        "id": spec.id,
+        "title": spec.title,
+        "category": spec.category,
+        "renderer": spec.renderer,
+        "sections": sections,
+    }
+
+
+def save_section(
+    workspace: str,
+    recipe: str,
+    section_id: str,
+    title: str,
+    body: str,
+    instance: str = "default",
+) -> dict:
+    """Persist one approved section body so a later render assembles it. Lets a
+    consumer stream/edit sections itself and use the engine purely to typeset."""
+
+    from content_engine.modules import SectionDraft
+
+    ws = Workspace.load(workspace)
+    engine = Engine(ws)
+    engine.recipe(recipe)  # validates the recipe exists
+    draft = SectionDraft(section_id=section_id, title=title, body=body, status="approved")
+    path = engine.save_section(recipe, instance, draft)
+    return {"recipe": recipe, "section": section_id, "saved": True, "path": str(path)}
+
+
+def render_document(
+    workspace: str,
+    recipe: str,
+    instance: str = "default",
+    format: str | None = None,
+) -> dict:
+    """Assemble the branded document from previously saved sections."""
+
+    ws = Workspace.load(workspace)
+    engine = Engine(ws)
+    output = engine.render(recipe, instance, format)
+    return {"recipe": recipe, "instance": instance, "output_path": str(output)}
+
+
 def list_facts(workspace: str, domain: str | None = None) -> list[dict]:
     """List the company's known facts (optionally within one domain)."""
 

@@ -37,6 +37,32 @@ def build_app():
     def recipes():
         return service.list_recipes()
 
+    @app.get("/recipe")
+    def recipe(workspace: str = Query(...), id: str = Query(...)):
+        return _guard(service.recipe_detail, workspace, id)
+
+    @app.post("/section")
+    def section(body: dict = Body(...)):
+        return _guard(
+            service.save_section,
+            body["workspace"],
+            body["recipe"],
+            body["section_id"],
+            body["title"],
+            body["body"],
+            body.get("instance", "default"),
+        )
+
+    @app.post("/render")
+    def render(body: dict = Body(...)):
+        return _guard(
+            service.render_document,
+            body["workspace"],
+            body["recipe"],
+            body.get("instance", "default"),
+            body.get("format"),
+        )
+
     @app.get("/file")
     def file(workspace: str = Query(...), path: str = Query(...)):
         from pathlib import Path
