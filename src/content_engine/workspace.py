@@ -11,6 +11,7 @@ from pathlib import Path
 from content_engine.brain import Brain
 from content_engine.config import CONFIG_FILENAME, EngineConfig, load_config
 from content_engine.errors import WorkspaceError
+from content_engine.library import LibraryStore
 from content_engine.theme import Theme, load_theme
 
 
@@ -19,6 +20,7 @@ class Workspace:
         self.root = Path(root)
         self.config = config
         self.brain = Brain(self.root / "brain")
+        self.library = LibraryStore(self.root / "library")
         self._theme: Theme | None = None
 
     @property

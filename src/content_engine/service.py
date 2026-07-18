@@ -218,3 +218,91 @@ def generate_theme(workspace: str, describe: str, save: bool = False, mock: bool
     if save:
         save_theme_spec(ws.root / "brand", spec)
     return {"spec": spec, "saved": save}
+
+
+# ── section library ─────────────────────────────────────────────────────────
+
+
+def _section_dict(record, excerpt_only: bool = False) -> dict:
+    body = {
+        "id": record.id,
+        "kind": record.kind,
+        "title": record.title,
+        "facts": list(record.facts),
+        "status": record.status,
+        "updated": record.updated,
+    }
+    if excerpt_only:
+        text = record.body.strip().replace("\n", " ")
+        body["excerpt"] = text[:160] + ("…" if len(text) > 160 else "")
+    else:
+        body["body"] = record.body
+    return body
+
+
+def library_list(workspace: str) -> list[dict]:
+    """Every canonical section: id, kind, title, status, updated, excerpt."""
+
+    ws = Workspace.load(workspace)
+    return [_section_dict(r, excerpt_only=True) for r in ws.library.list()]
+
+
+def library_get(workspace: str, section_id: str) -> dict:
+    """One section in full, with its bounded change history."""
+
+    ws = Workspace.load(workspace)
+    record = ws.library.get(section_id)
+    history = [e.to_dict() for e in ws.library.history(section_id)]
+    return {**_section_dict(record), "history": history}
+
+
+def library_save(
+    workspace: str,
+    section_id: str,
+    body: str,
+    *,
+    kind: str = "custom",
+    title: str | None = None,
+    facts: list[str] | None = None,
+    status: str = "approved",
+    summary: str = "",
+    actor: str = "founder",
+    action: str = "updated",
+) -> dict:
+    """Create or update a canonical section (snapshots the prior body)."""
+
+    from content_engine.library.model import SectionRecord
+
+    ws = Workspace.load(workspace)
+    record = SectionRecord(
+        id=section_id,
+        kind=kind,
+        title=title or section_id.replace("_", " ").title(),
+        body=body,
+        facts=facts or [],
+        status=status,
+    )
+    saved = ws.library.save(record, summary=summary, actor=actor, action=action)
+    return _section_dict(saved)
+
+
+def library_history(workspace: str, section_id: str) -> list[dict]:
+    """The bounded change log (newest first, max 10)."""
+
+    ws = Workspace.load(workspace)
+    return [e.to_dict() for e in ws.library.history(section_id)]
+
+
+def library_restore(workspace: str, section_id: str, snapshot: str, actor: str = "founder") -> dict:
+    """Roll a section back to a prior snapshot (itself a history entry)."""
+
+    ws = Workspace.load(workspace)
+    return _section_dict(ws.library.restore(section_id, snapshot, actor=actor))
+
+
+def library_archive(workspace: str, section_id: str, actor: str = "founder") -> dict:
+    """Archive a section out of the active library (content is kept)."""
+
+    ws = Workspace.load(workspace)
+    ws.library.archive(section_id, actor=actor)
+    return {"id": section_id, "archived": True}

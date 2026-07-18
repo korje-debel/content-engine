@@ -141,6 +141,58 @@ def build_app():
             body.get("mock", False),
         )
 
+    # ── section library ──────────────────────────────────────────────────
+
+    @app.get("/library")
+    def library_list(workspace: str = Query(...)):
+        return _guard(service.library_list, workspace)
+
+    @app.get("/library/section")
+    def library_get(workspace: str = Query(...), id: str = Query(...)):
+        return _guard(service.library_get, workspace, id)
+
+    @app.post("/library/section")
+    def library_save(body: dict = Body(...)):
+        return _guard(
+            lambda: service.library_save(
+                body["workspace"],
+                body["id"],
+                body["body"],
+                kind=body.get("kind", "custom"),
+                title=body.get("title"),
+                facts=body.get("facts"),
+                status=body.get("status", "approved"),
+                summary=body.get("summary", ""),
+                actor=body.get("actor", "founder"),
+                action=body.get("action", "updated"),
+            )
+        )
+
+    @app.get("/library/history")
+    def library_history(workspace: str = Query(...), id: str = Query(...)):
+        return _guard(service.library_history, workspace, id)
+
+    @app.post("/library/restore")
+    def library_restore(body: dict = Body(...)):
+        return _guard(
+            lambda: service.library_restore(
+                body["workspace"],
+                body["id"],
+                body["snapshot"],
+                actor=body.get("actor", "founder"),
+            )
+        )
+
+    @app.delete("/library/section")
+    def library_archive(body: dict = Body(...)):
+        return _guard(
+            lambda: service.library_archive(
+                body["workspace"],
+                body["id"],
+                actor=body.get("actor", "founder"),
+            )
+        )
+
     return app
 
 

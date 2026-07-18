@@ -43,3 +43,9 @@ class RenderError(ContentEngineError):
     """A renderer is unknown or failed."""
 
     exit_code = 3
+
+
+class LibraryError(ContentEngineError):
+    """An invalid section-library operation (bad id, missing section…)."""
+
+    exit_code = 1
