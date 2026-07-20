@@ -13,15 +13,12 @@ half-written brain.
 
 from __future__ import annotations
 
-import os
-import tempfile
 from pathlib import Path
 
 import yaml
 
-from content_engine.fsutil import atomic_write
-
 from content_engine.brain.model import Fact
+from content_engine.fsutil import atomic_write
 
 
 class BrainStore:

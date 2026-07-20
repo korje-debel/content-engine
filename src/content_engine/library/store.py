@@ -15,14 +15,12 @@ atomically — same crash-safety contract as the brain store.
 from __future__ import annotations
 
 import os
-import tempfile
 from pathlib import Path
 
 import yaml
 
-from content_engine.fsutil import atomic_write
-
 from content_engine.errors import LibraryError
+from content_engine.fsutil import atomic_write
 from content_engine.library.model import (
     VALID_ACTIONS,
     VALID_STATUSES,
