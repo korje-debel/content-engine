@@ -323,3 +323,193 @@ def library_archive(workspace: str, section_id: str, actor: str = "founder") -> 
     ws = Workspace.load(workspace)
     ws.library.archive(section_id, actor=actor)
     return {"id": section_id, "archived": True}
+
+
+# ── composition ─────────────────────────────────────────────────────────────
+
+
+def _resolved_dict(r) -> dict:
+    return {
+        "id": r.id,
+        "title": r.title,
+        "body": r.body,
+        "mode": r.mode,
+        "from": r.source,
+        "forked_from": r.forked_from,
+        "core_updated": r.core_updated,
+        "missing": r.missing,
+    }
+
+
+def get_document(workspace: str, recipe: str, instance: str = "default") -> dict:
+    """The composition manifest plus fully resolved sections, or
+    manifest=None for a legacy instance."""
+
+    from content_engine.engine import Engine
+
+    ws = Workspace.load(workspace)
+    engine = Engine(ws)
+    engine.recipe(recipe)
+    manifest = engine.manifest(recipe, instance)
+    if manifest is None:
+        return {"recipe": recipe, "instance": instance, "manifest": None, "sections": []}
+    resolved = engine.resolved_document(recipe, instance) or []
+    return {
+        "recipe": recipe,
+        "instance": instance,
+        "manifest": manifest.to_dict(),
+        "sections": [_resolved_dict(r) for r in resolved],
+    }
+
+
+def put_document(
+    workspace: str,
+    recipe: str,
+    instance: str,
+    manifest: dict,
+) -> dict:
+    """Create or replace the composition manifest for a document instance."""
+
+    from content_engine.composition import DocumentManifest, save_manifest
+    from content_engine.engine import Engine
+
+    ws = Workspace.load(workspace)
+    engine = Engine(ws)
+    engine.recipe(recipe)
+    parsed = DocumentManifest.from_dict(manifest)
+    saved = save_manifest(engine.instance_dir(recipe, instance), parsed)
+    return {"recipe": recipe, "instance": instance, "manifest": saved.to_dict()}
+
+
+def override_section(
+    workspace: str,
+    recipe: str,
+    instance: str,
+    section_id: str,
+    body: str,
+    title: str | None = None,
+) -> dict:
+    """Fork a linked section for this document only: write the body into the
+    instance and flip the manifest entry to overridden. The library core is
+    untouched."""
+
+    from content_engine.composition import ManifestSection, replace_section, save_manifest
+    from content_engine.engine import Engine
+    from content_engine.errors import LibraryError
+    from content_engine.modules import SectionDraft
+
+    ws = Workspace.load(workspace)
+    engine = Engine(ws)
+    manifest = engine.manifest(recipe, instance)
+    if manifest is None:
+        raise LibraryError("This document has no composition manifest.")
+    entry = manifest.section(section_id)
+    if entry is None:
+        raise LibraryError(f"No section {section_id!r} in this document.")
+
+    forked_from = ""
+    if entry.library_id and ws.library.exists(entry.library_id):
+        forked_from = ws.library.get(entry.library_id).updated
+
+    draft_title = title or entry.title or section_id.replace("_", " ").title()
+    engine.save_section(
+        recipe,
+        instance,
+        SectionDraft(section_id=section_id, title=draft_title, body=body, status="approved"),
+    )
+    updated = ManifestSection(
+        id=entry.id,
+        source=entry.source,
+        mode="overridden" if entry.library_id else "local",
+        title=entry.title,
+        forked_from=forked_from,
+    )
+    save_manifest(engine.instance_dir(recipe, instance), replace_section(manifest, updated))
+    return get_document(workspace, recipe, instance)
+
+
+def promote_section(
+    workspace: str,
+    recipe: str,
+    instance: str,
+    section_id: str,
+    summary: str = "",
+    actor: str = "founder",
+) -> dict:
+    """Push an overridden section body back into the library core (a new
+    library version) and relink the document to it."""
+
+    from content_engine.composition import ManifestSection, replace_section, save_manifest
+    from content_engine.engine import Engine
+    from content_engine.errors import LibraryError
+    from content_engine.library.model import SectionRecord
+
+    ws = Workspace.load(workspace)
+    engine = Engine(ws)
+    manifest = engine.manifest(recipe, instance)
+    if manifest is None:
+        raise LibraryError("This document has no composition manifest.")
+    entry = manifest.section(section_id)
+    if entry is None or not entry.library_id:
+        raise LibraryError(f"Section {section_id!r} is not linked to a library section.")
+    if entry.mode != "overridden":
+        raise LibraryError(f"Section {section_id!r} has no override to promote.")
+
+    bodies = engine._local_bodies(recipe, instance)
+    if section_id not in bodies:
+        raise LibraryError(f"Section {section_id!r} has no local body to promote.")
+    local_title, local_body = bodies[section_id]
+
+    core = ws.library.get(entry.library_id)
+    ws.library.save(
+        SectionRecord(
+            id=core.id,
+            kind=core.kind,
+            title=core.title,
+            body=local_body,
+            facts=core.facts,
+            status=core.status,
+        ),
+        summary=summary or f"Promoted from document {recipe}/{instance}",
+        actor=actor,
+        action="promoted",
+    )
+    updated = ManifestSection(id=entry.id, source=entry.source, mode="linked", title=entry.title)
+    save_manifest(engine.instance_dir(recipe, instance), replace_section(manifest, updated))
+    return get_document(workspace, recipe, instance)
+
+
+def relink_section(workspace: str, recipe: str, instance: str, section_id: str) -> dict:
+    """Drop an override and snap the section back to the library core."""
+
+    from content_engine.composition import ManifestSection, replace_section, save_manifest
+    from content_engine.engine import Engine
+    from content_engine.errors import LibraryError
+
+    ws = Workspace.load(workspace)
+    engine = Engine(ws)
+    manifest = engine.manifest(recipe, instance)
+    if manifest is None:
+        raise LibraryError("This document has no composition manifest.")
+    entry = manifest.section(section_id)
+    if entry is None or not entry.library_id:
+        raise LibraryError(f"Section {section_id!r} is not linked to a library section.")
+
+    section_file = engine.instance_dir(recipe, instance) / "sections" / f"{section_id}.md"
+    section_file.unlink(missing_ok=True)
+    updated = ManifestSection(id=entry.id, source=entry.source, mode="linked", title=entry.title)
+    save_manifest(engine.instance_dir(recipe, instance), replace_section(manifest, updated))
+    return get_document(workspace, recipe, instance)
+
+
+def get_compose_plan(workspace: str, recipe: str) -> dict:
+    """Per template slot: why it exists, whether the library fills it, and
+    which facts are missing — the agent proposes compositions from this."""
+
+    from content_engine.composition import compose_plan
+    from content_engine.engine import Engine
+
+    ws = Workspace.load(workspace)
+    engine = Engine(ws)
+    spec = engine.recipe(recipe)
+    return compose_plan(spec, ws.library, set(ws.brain.keys()))

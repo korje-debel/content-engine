@@ -20,6 +20,8 @@ from pathlib import Path
 
 import yaml
 
+from content_engine.fsutil import atomic_write
+
 from content_engine.errors import LibraryError
 from content_engine.library.model import (
     VALID_ACTIONS,
@@ -132,7 +134,7 @@ class LibraryStore:
             status=record.status,
             updated=stamp,
         )
-        _atomic_write(path, stamped.to_markdown())
+        atomic_write(path, stamped.to_markdown())
 
         self._append_history(
             record.id,
@@ -196,7 +198,7 @@ class LibraryStore:
         while target.exists():
             target = versions / f"{stamp}-{counter}.md"
             counter += 1
-        _atomic_write(target, path.read_text(encoding="utf-8"))
+        atomic_write(target, path.read_text(encoding="utf-8"))
         return f"{versions.name}/{target.name}"
 
     def _append_history(self, section_id: str, entry: HistoryEntry) -> None:
@@ -208,18 +210,7 @@ class LibraryStore:
                 (self.root / old.snapshot).unlink(missing_ok=True)
 
         body = {"entries": [e.to_dict() for e in kept]}
-        _atomic_write(
+        atomic_write(
             self._history_path(section_id),
             yaml.safe_dump(body, sort_keys=False, allow_unicode=True),
         )
-
-
-def _atomic_write(path: Path, text: str) -> None:
-    fd, tmp = tempfile.mkstemp(dir=str(path.parent), suffix=".tmp")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(text)
-        os.replace(tmp, path)
-    except BaseException:
-        Path(tmp).unlink(missing_ok=True)
-        raise

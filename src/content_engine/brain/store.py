@@ -19,6 +19,8 @@ from pathlib import Path
 
 import yaml
 
+from content_engine.fsutil import atomic_write
+
 from content_engine.brain.model import Fact
 
 
@@ -56,15 +58,4 @@ class BrainStore:
             path.unlink(missing_ok=True)
             return
         body = {entry: fact.to_dict() for entry, fact in sorted(facts.items())}
-        _atomic_write(path, yaml.safe_dump(body, sort_keys=False, allow_unicode=True))
-
-
-def _atomic_write(path: Path, text: str) -> None:
-    fd, tmp = tempfile.mkstemp(dir=str(path.parent), suffix=".tmp")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(text)
-        os.replace(tmp, path)
-    except BaseException:
-        Path(tmp).unlink(missing_ok=True)
-        raise
+        atomic_write(path, yaml.safe_dump(body, sort_keys=False, allow_unicode=True))

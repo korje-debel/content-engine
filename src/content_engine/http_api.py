@@ -220,6 +220,62 @@ def build_app():
             )
         )
 
+    # ── composition ──────────────────────────────────────────────────────
+
+    @app.get("/document")
+    def get_document(
+        workspace: str = Query(...), recipe: str = Query(...), instance: str = "default"
+    ):
+        return _guard(service.get_document, _confine(workspace), recipe, instance)
+
+    @app.post("/document")
+    def put_document(body: dict = Body(...)):
+        return _guard(
+            service.put_document,
+            _confine(body["workspace"]),
+            body["recipe"],
+            body.get("instance", "default"),
+            body["manifest"],
+        )
+
+    @app.post("/document/override")
+    def override_section(body: dict = Body(...)):
+        return _guard(
+            service.override_section,
+            _confine(body["workspace"]),
+            body["recipe"],
+            body.get("instance", "default"),
+            body["section_id"],
+            body["body"],
+            body.get("title"),
+        )
+
+    @app.post("/document/promote")
+    def promote_section(body: dict = Body(...)):
+        return _guard(
+            service.promote_section,
+            _confine(body["workspace"]),
+            body["recipe"],
+            body.get("instance", "default"),
+            body["section_id"],
+            body.get("summary", ""),
+            body.get("actor", "founder"),
+        )
+
+    @app.post("/document/relink")
+    def relink_section(body: dict = Body(...)):
+        return _guard(
+            service.relink_section,
+            _confine(body["workspace"]),
+            body["recipe"],
+            body.get("instance", "default"),
+            body["section_id"],
+        )
+
+    @app.get("/compose/plan")
+    def compose_plan(workspace: str = Query(...), recipe: str = Query(...)):
+        return _guard(service.get_compose_plan, _confine(workspace), recipe)
+
     return app
 
 

@@ -16,6 +16,7 @@ from pathlib import Path
 
 import yaml
 
+from content_engine import composition
 from content_engine.brain import Confidence, Visibility
 from content_engine.llm.base import LLMClient, default_client
 from content_engine.modules import MODULES_BY_TYPE, Module, SectionDraft
@@ -151,13 +152,55 @@ class Engine:
                 drafts.append(_load_section(path))
         return drafts
 
+    def _local_bodies(self, recipe_id: str, instance: str) -> dict[str, tuple[str, str]]:
+        """Every non-skipped section file of an instance, by section id —
+        composition needs them all, including ids outside the recipe."""
+
+        sections_dir = self.instance_dir(recipe_id, instance) / "sections"
+        bodies: dict[str, tuple[str, str]] = {}
+        if sections_dir.exists():
+            for path in sorted(sections_dir.glob("*.md")):
+                draft = _load_section(path)
+                if draft.status != "skipped":
+                    bodies[draft.section_id] = (draft.title, draft.body)
+        return bodies
+
+    # ---- composition -------------------------------------------------------
+
+    def manifest(self, recipe_id: str, instance: str) -> composition.DocumentManifest | None:
+        return composition.load_manifest(self.instance_dir(recipe_id, instance))
+
+    def resolved_document(
+        self, recipe_id: str, instance: str
+    ) -> list[composition.ResolvedSection] | None:
+        """The composed document (manifest order, library-linked bodies pulled
+        live), or None for a legacy instance without a manifest."""
+
+        manifest = self.manifest(recipe_id, instance)
+        if manifest is None:
+            return None
+        return composition.resolve_manifest(
+            manifest, self.ws.library, self._local_bodies(recipe_id, instance)
+        )
+
     # ---- rendering ---------------------------------------------------------
 
     def render(
         self, recipe_id: str, instance: str = "default", renderer: str | None = None
     ) -> Path:
         recipe = self.recipe(recipe_id)
-        drafts = [d for d in self.saved_sections(recipe_id, instance) if d.status != "skipped"]
+        resolved = self.resolved_document(recipe_id, instance)
+        if resolved is not None:
+            # Composed document: manifest order, linked sections pulled from
+            # the library at render time.
+            drafts = [
+                SectionDraft(section_id=r.id, title=r.title, body=r.body, status="approved")
+                for r in resolved
+                if r.body and not r.missing
+            ]
+        else:
+            # Legacy instance — original behavior, untouched.
+            drafts = [d for d in self.saved_sections(recipe_id, instance) if d.status != "skipped"]
         doc = AssembledDoc(
             company=self.ws.name,
             doc_title=recipe.title,

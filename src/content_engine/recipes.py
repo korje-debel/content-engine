@@ -25,6 +25,9 @@ class SectionSpec:
     title: str
     fact_keys: list[str]
     instruction: str
+    #: Optional hint naming the library section kind/id this slot prefers —
+    #: composition uses it to match a company's canonical sections.
+    library: str = ""
 
 
 @dataclass(frozen=True)
@@ -52,6 +55,7 @@ def parse_recipe(raw: dict) -> Recipe:
             title=str(s.get("title", s["id"].replace("_", " ").title())),
             fact_keys=list(s.get("facts", [])),
             instruction=str(s.get("instruction", "")),
+            library=str(s.get("library", "")),
         )
         for s in raw.get("sections", [])
     ]
