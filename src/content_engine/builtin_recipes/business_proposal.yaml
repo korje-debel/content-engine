@@ -8,6 +8,7 @@ sections:
     title: Overview
     facts: [company.name, proposal.client, proposal.summary]
     instruction: "Open with who is proposing to whom and the one-line summary of the proposal."
+    library: profile
   - id: understanding
     title: Understanding Your Needs
     facts: [proposal.client_need]
