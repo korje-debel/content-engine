@@ -234,3 +234,20 @@ adapts for the recipient as an override.
   it.
 - **Style is per-company**, not per-document (`brand/theme.yaml`). Per-document
   styling is a new axis the engine has no concept of today — deferred.
+
+## Phase 3 — locked decisions (2026-07-20)
+
+- Entry: "Compose with copilot" affordance + natural chat requests. Template
+  cards keep the quiet canvas; future template packs (legal etc.) slot in
+  beside the composer.
+- Interview hard-capped at 3 questions; audience is always asked up front;
+  unanswered gaps draft with [TBD] markers.
+- Flowing start — the performance begins when gaps are filled, no confirm.
+- Keep-offers at the end, as chips.
+- Seams v1 = personalized opening + closing as local sections (inline
+  transitions would fork linked sections; deferred).
+- Conversation starts in the general thread; session creation navigates to
+  the canvas and continues in the session thread (plan card first).
+- Pacing: library replay ~90 chars/sec client-side; narration renders on the
+  canvas above the active section; the rail shows compact status.
+- Quota: one document generation per performance run; library replay free.
