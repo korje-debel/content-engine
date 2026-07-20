@@ -10,6 +10,7 @@ scripts, CI, and tests.
 from __future__ import annotations
 
 import datetime
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -166,7 +167,23 @@ class Engine:
         )
         r = get_renderer(renderer or recipe.renderer)
         out_dir = self.instance_dir(recipe_id, instance) / "output"
-        return r.render(doc, self.ws.theme, out_dir, basename=recipe_id)
+        return r.render(
+            doc, self.ws.theme, out_dir, basename=self._next_basename(out_dir, recipe_id)
+        )
+
+    def _next_basename(self, out_dir: Path, recipe_id: str) -> str:
+        """A fresh ``<recipe>-v<n>`` per render, so every rendered version keeps
+        its own bytes. (Rendering to a fixed basename overwrote prior versions —
+        any caller-side version history pointed at one mutating file.)"""
+
+        pattern = re.compile(rf"^{re.escape(recipe_id)}-v(\d+)\.[a-z]+$")
+        highest = 0
+        if out_dir.exists():
+            for path in out_dir.iterdir():
+                match = pattern.match(path.name)
+                if match:
+                    highest = max(highest, int(match.group(1)))
+        return f"{recipe_id}-v{highest + 1}"
 
     def _fact(self, key: str) -> str:
         fact = self.ws.brain.get(key)

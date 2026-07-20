@@ -83,18 +83,35 @@ def save_section(
     title: str,
     body: str,
     instance: str = "default",
+    status: str = "approved",
 ) -> dict:
-    """Persist one approved section body so a later render assembles it. Lets a
+    """Persist one section body so a later render assembles it. Lets a
     consumer stream/edit sections itself and use the engine purely to typeset."""
 
+    from content_engine.errors import RecipeError
     from content_engine.modules import SectionDraft
+
+    if status not in ("drafted", "approved", "skipped"):
+        raise RecipeError(f"Invalid section status {status!r}.")
 
     ws = Workspace.load(workspace)
     engine = Engine(ws)
     engine.recipe(recipe)  # validates the recipe exists
-    draft = SectionDraft(section_id=section_id, title=title, body=body, status="approved")
+    draft = SectionDraft(section_id=section_id, title=title, body=body, status=status)
     path = engine.save_section(recipe, instance, draft)
     return {"recipe": recipe, "section": section_id, "saved": True, "path": str(path)}
+
+
+def list_saved_sections(workspace: str, recipe: str, instance: str = "default") -> list[dict]:
+    """Read back the saved sections of one document instance, in recipe order —
+    the write path's missing other half."""
+
+    ws = Workspace.load(workspace)
+    engine = Engine(ws)
+    return [
+        {"id": d.section_id, "title": d.title, "status": d.status, "body": d.body}
+        for d in engine.saved_sections(recipe, instance)
+    ]
 
 
 def render_document(

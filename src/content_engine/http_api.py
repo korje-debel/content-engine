@@ -19,9 +19,31 @@ from content_engine.errors import ContentEngineError
 def build_app():
     """Construct the FastAPI app. Requires the [api] extra."""
 
+    from pathlib import Path
+
     from fastapi import Body, FastAPI, HTTPException, Query
 
     app = FastAPI(title="content-engine", version="0.1.0")
+
+    # When CE_WORKSPACE_ROOT is set (it is in every deployment), a client-
+    # supplied workspace path must resolve inside it. Without this, a crafted
+    # path — or Workspace.load's own upward search — escapes its company.
+    workspace_root = os.environ.get("CE_WORKSPACE_ROOT", "").strip()
+
+    def _confine(workspace: str) -> str:
+        if not workspace_root:
+            return workspace
+        root = Path(workspace_root).resolve()
+        target = Path(workspace)
+        if not target.is_absolute():
+            target = root / target
+        target = target.resolve()
+        if not (target == root or target.is_relative_to(root)):
+            raise HTTPException(
+                status_code=400,
+                detail="Workspace is outside the configured workspace root.",
+            )
+        return str(target)
 
     def _guard(fn, *args, **kwargs):
         try:
@@ -31,7 +53,7 @@ def build_app():
 
     @app.post("/workspace")
     def workspace(body: dict = Body(...)):
-        return _guard(service.create_workspace, body["workspace"], body["name"])
+        return _guard(service.create_workspace, _confine(body["workspace"]), body["name"])
 
     @app.get("/recipes")
     def recipes():
@@ -39,25 +61,30 @@ def build_app():
 
     @app.get("/recipe")
     def recipe(workspace: str = Query(...), id: str = Query(...)):
-        return _guard(service.recipe_detail, workspace, id)
+        return _guard(service.recipe_detail, _confine(workspace), id)
 
     @app.post("/section")
     def section(body: dict = Body(...)):
         return _guard(
             service.save_section,
-            body["workspace"],
+            _confine(body["workspace"]),
             body["recipe"],
             body["section_id"],
             body["title"],
             body["body"],
             body.get("instance", "default"),
+            body.get("status", "approved"),
         )
+
+    @app.get("/sections")
+    def sections(workspace: str = Query(...), recipe: str = Query(...), instance: str = "default"):
+        return _guard(service.list_saved_sections, _confine(workspace), recipe, instance)
 
     @app.post("/render")
     def render(body: dict = Body(...)):
         return _guard(
             service.render_document,
-            body["workspace"],
+            _confine(body["workspace"]),
             body["recipe"],
             body.get("instance", "default"),
             body.get("format"),
@@ -69,7 +96,7 @@ def build_app():
 
         from fastapi.responses import FileResponse
 
-        ws_root = Path(workspace).resolve()
+        ws_root = Path(_confine(workspace)).resolve()
         target = Path(path)
         if not target.is_absolute():
             target = ws_root / target
@@ -91,13 +118,13 @@ def build_app():
 
     @app.get("/facts")
     def facts(workspace: str = Query(...), domain: str | None = None):
-        return _guard(service.list_facts, workspace, domain)
+        return _guard(service.list_facts, _confine(workspace), domain)
 
     @app.post("/facts")
     def set_fact(body: dict = Body(...)):
         return _guard(
             service.set_fact,
-            body["workspace"],
+            _confine(body["workspace"]),
             body["key"],
             body["value"],
             body.get("source", "founder"),
@@ -107,13 +134,13 @@ def build_app():
 
     @app.get("/status")
     def status(workspace: str = Query(...), stage: str | None = None):
-        return _guard(service.brain_status, workspace, stage)
+        return _guard(service.brain_status, _confine(workspace), stage)
 
     @app.post("/generate")
     def generate(body: dict = Body(...)):
         return _guard(
             service.generate_document,
-            body["workspace"],
+            _confine(body["workspace"]),
             body["recipe"],
             body.get("format", "html"),
             body.get("instance", "default"),
@@ -125,7 +152,7 @@ def build_app():
     def research(body: dict = Body(...)):
         return _guard(
             service.research,
-            body["workspace"],
+            _confine(body["workspace"]),
             body.get("topic"),
             body.get("fill"),
             body.get("mock", False),
@@ -135,7 +162,7 @@ def build_app():
     def theme(body: dict = Body(...)):
         return _guard(
             service.generate_theme,
-            body["workspace"],
+            _confine(body["workspace"]),
             body["describe"],
             body.get("save", False),
             body.get("mock", False),
@@ -145,17 +172,17 @@ def build_app():
 
     @app.get("/library")
     def library_list(workspace: str = Query(...)):
-        return _guard(service.library_list, workspace)
+        return _guard(service.library_list, _confine(workspace))
 
     @app.get("/library/section")
     def library_get(workspace: str = Query(...), id: str = Query(...)):
-        return _guard(service.library_get, workspace, id)
+        return _guard(service.library_get, _confine(workspace), id)
 
     @app.post("/library/section")
     def library_save(body: dict = Body(...)):
         return _guard(
             lambda: service.library_save(
-                body["workspace"],
+                _confine(body["workspace"]),
                 body["id"],
                 body["body"],
                 kind=body.get("kind", "custom"),
@@ -170,13 +197,13 @@ def build_app():
 
     @app.get("/library/history")
     def library_history(workspace: str = Query(...), id: str = Query(...)):
-        return _guard(service.library_history, workspace, id)
+        return _guard(service.library_history, _confine(workspace), id)
 
     @app.post("/library/restore")
     def library_restore(body: dict = Body(...)):
         return _guard(
             lambda: service.library_restore(
-                body["workspace"],
+                _confine(body["workspace"]),
                 body["id"],
                 body["snapshot"],
                 actor=body.get("actor", "founder"),
@@ -187,7 +214,7 @@ def build_app():
     def library_archive(body: dict = Body(...)):
         return _guard(
             lambda: service.library_archive(
-                body["workspace"],
+                _confine(body["workspace"]),
                 body["id"],
                 actor=body.get("actor", "founder"),
             )
