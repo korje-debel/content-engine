@@ -27,6 +27,8 @@ class AssembledDoc:
     subtitle: str = ""
     sections: list[RenderSection] = field(default_factory=list)
     meta: dict[str, str] = field(default_factory=dict)  # prepared_for, date, contact, ...
+    #: Company logo as a data URI ("" = none) — covers/headers embed it.
+    logo: str = ""
 
     @property
     def title(self) -> str:

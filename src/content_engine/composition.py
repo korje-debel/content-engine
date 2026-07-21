@@ -87,6 +87,9 @@ class DocumentManifest:
     title: str = ""
     audience: str = ""
     context: str = ""
+    #: Named theme this document wears (preset or workspace theme); "" =
+    #: the company default (brand/theme.yaml).
+    theme: str = ""
     sections: list[ManifestSection] = field(default_factory=list)
     updated: str = ""
 
@@ -98,6 +101,7 @@ class DocumentManifest:
             "title": self.title,
             "audience": self.audience,
             "context": self.context,
+            "theme": self.theme,
             "updated": self.updated,
             "sections": [s.to_dict() for s in self.sections],
         }
@@ -108,6 +112,7 @@ class DocumentManifest:
             title=str(body.get("title", "")),
             audience=str(body.get("audience", "")),
             context=str(body.get("context", "")),
+            theme=str(body.get("theme", "")),
             updated=str(body.get("updated", "")),
             sections=[ManifestSection.from_dict(s) for s in body.get("sections", [])],
         )
@@ -133,6 +138,7 @@ def save_manifest(instance_dir: Path, manifest: DocumentManifest) -> DocumentMan
         title=manifest.title,
         audience=manifest.audience,
         context=manifest.context,
+        theme=manifest.theme,
         sections=manifest.sections,
         updated=utc_now_iso(),
     )
@@ -151,6 +157,7 @@ def replace_section(manifest: DocumentManifest, updated: ManifestSection) -> Doc
         title=manifest.title,
         audience=manifest.audience,
         context=manifest.context,
+        theme=manifest.theme,
         sections=sections,
         updated=manifest.updated,
     )

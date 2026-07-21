@@ -23,6 +23,7 @@ from content_engine.modules import MODULES_BY_TYPE, Module, SectionDraft
 from content_engine.recipes import RECIPES, Recipe, get_recipe, load_recipe_dir
 from content_engine.renderers import AssembledDoc, RenderSection, get_renderer
 from content_engine.research.base import FactRequest, ResearchedFact, WebResearcher
+from content_engine.theme import logo_data_uri, resolve_theme
 from content_engine.workspace import Workspace
 
 
@@ -186,7 +187,12 @@ class Engine:
     # ---- rendering ---------------------------------------------------------
 
     def render(
-        self, recipe_id: str, instance: str = "default", renderer: str | None = None
+        self,
+        recipe_id: str,
+        instance: str = "default",
+        renderer: str | None = None,
+        theme: str | None = None,
+        basename: str | None = None,
     ) -> Path:
         recipe = self.recipe(recipe_id)
         resolved = self.resolved_document(recipe_id, instance)
@@ -201,17 +207,30 @@ class Engine:
         else:
             # Legacy instance — original behavior, untouched.
             drafts = [d for d in self.saved_sections(recipe_id, instance) if d.status != "skipped"]
+        brand_dir = self.ws.root / "brand"
+        # Theme precedence: explicit request → the document's manifest → the
+        # company default (brand/theme.yaml) → engine default.
+        manifest = self.manifest(recipe_id, instance)
+        theme_name = theme or (manifest.theme if manifest else "")
+        resolved_theme = resolve_theme(brand_dir, theme_name or None)
+
         doc = AssembledDoc(
             company=self.ws.name,
             doc_title=recipe.title,
             subtitle=self._fact("company.tagline"),
             sections=[RenderSection(title=d.title, body=d.body) for d in drafts],
             meta=self._cover_meta(),
+            logo=logo_data_uri(brand_dir),
         )
         r = get_renderer(renderer or recipe.renderer)
         out_dir = self.instance_dir(recipe_id, instance) / "output"
+        # A fixed basename (previews) overwrites in place instead of minting
+        # a new version — restyles never pollute the version history.
         return r.render(
-            doc, self.ws.theme, out_dir, basename=self._next_basename(out_dir, recipe_id)
+            doc,
+            resolved_theme,
+            out_dir,
+            basename=basename or self._next_basename(out_dir, recipe_id),
         )
 
     def _next_basename(self, out_dir: Path, recipe_id: str) -> str:

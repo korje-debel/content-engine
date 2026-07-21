@@ -38,6 +38,7 @@ body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--font-b
 .brandmark{display:inline-flex;align-items:center;gap:.55rem}
 .brandmark .dot{width:.62rem;height:.62rem;background:var(--accent);transform:rotate(45deg);
   border-radius:1px;flex:none}
+.brandmark .logo{height:1.5rem;width:auto;max-width:9rem;object-fit:contain;flex:none}
 .brandmark .wm{font-family:var(--font-display);font-size:.96rem;color:var(--ink);font-weight:600}
 /* cover */
 .cover{min-height:60vh;display:flex;flex-direction:column}
@@ -166,10 +167,12 @@ def _content(doc: AssembledDoc, *, chrome: bool = True) -> str:
 
 
 def _brand(doc: AssembledDoc) -> str:
-    return (
-        '<span class="brandmark"><span class="dot"></span>'
-        f'<span class="wm">{_esc(doc.company)}</span></span>'
-    )
+    # An uploaded logo replaces the accent dot; the wordmark stays either way.
+    if doc.logo.startswith("data:image/"):
+        mark = f'<img class="logo" src="{html.escape(doc.logo, quote=True)}" alt="">'
+    else:
+        mark = '<span class="dot"></span>'
+    return f'<span class="brandmark">{mark}<span class="wm">{_esc(doc.company)}</span></span>'
 
 
 def _esc(text: str | None) -> str:

@@ -88,6 +88,49 @@ def build_app():
             body["recipe"],
             body.get("instance", "default"),
             body.get("format"),
+            body.get("theme"),
+        )
+
+    @app.post("/preview")
+    def preview(body: dict = Body(...)):
+        return _guard(
+            service.preview_document,
+            _confine(body["workspace"]),
+            body["recipe"],
+            body.get("instance", "default"),
+            body.get("theme"),
+        )
+
+    # ── brand & themes ──────────────────────────────────────────────────
+
+    @app.get("/brand")
+    def brand(workspace: str = Query(...)):
+        return _guard(service.get_brand, _confine(workspace))
+
+    @app.post("/brand/theme")
+    def brand_theme(body: dict = Body(...)):
+        return _guard(service.put_brand_theme, _confine(body["workspace"]), body["spec"])
+
+    @app.post("/brand/logo")
+    def brand_logo(body: dict = Body(...)):
+        return _guard(
+            service.put_brand_logo,
+            _confine(body["workspace"]),
+            body["filename"],
+            body["content_base64"],
+        )
+
+    @app.get("/themes")
+    def themes(workspace: str = Query(...)):
+        return _guard(service.list_themes, _confine(workspace))
+
+    @app.post("/themes")
+    def save_theme(body: dict = Body(...)):
+        return _guard(
+            service.save_workspace_theme,
+            _confine(body["workspace"]),
+            body["name"],
+            body["spec"],
         )
 
     @app.get("/file")

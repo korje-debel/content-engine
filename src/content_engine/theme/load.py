@@ -64,6 +64,84 @@ def save_theme_spec(brand_dir: Path, spec: dict) -> Path:
     return path
 
 
+NAMED_THEME_RE = r"^[a-z0-9][a-z0-9_-]{0,40}$"
+
+
+def resolve_theme(brand_dir: Path, name: str | None = None) -> Theme:
+    """Resolve a theme by name: the workspace's own named theme
+    (brand/themes/<name>.yaml) wins, then a built-in preset, then the
+    company default (brand/theme.yaml), then the engine default."""
+
+    from content_engine.theme.presets import get_preset
+
+    brand = Path(brand_dir)
+    if name:
+        custom = brand / "themes" / f"{name}.yaml"
+        if custom.exists():
+            raw = yaml.safe_load(custom.read_text(encoding="utf-8")) or {}
+            return theme_from_mapping(raw)
+        preset = get_preset(name)
+        if preset:
+            return theme_from_mapping(preset)
+    return load_theme(brand)
+
+
+def save_named_theme(brand_dir: Path, name: str, spec: dict) -> Path:
+    import re
+
+    if not re.match(NAMED_THEME_RE, name):
+        raise ConfigError(f"Invalid theme name {name!r}.")
+    themes = Path(brand_dir) / "themes"
+    themes.mkdir(parents=True, exist_ok=True)
+    path = themes / f"{name}.yaml"
+    path.write_text(yaml.safe_dump(spec, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    return path
+
+
+def list_workspace_themes(brand_dir: Path) -> list[dict]:
+    themes = Path(brand_dir) / "themes"
+    out: list[dict] = []
+    if themes.exists():
+        for path in sorted(themes.glob("*.yaml")):
+            raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+            out.append({"id": path.stem, "name": raw.get("name", path.stem.title()), **raw})
+    return out
+
+
+#: Logo lives beside the theme; first match wins.
+LOGO_NAMES = ("logo.svg", "logo.png", "logo.jpg", "logo.jpeg", "logo.webp")
+
+LOGO_MEDIA = {
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+}
+
+
+def find_logo(brand_dir: Path) -> Path | None:
+    brand = Path(brand_dir)
+    for candidate in LOGO_NAMES:
+        path = brand / candidate
+        if path.exists():
+            return path
+    return None
+
+
+def logo_data_uri(brand_dir: Path) -> str:
+    """The company logo as a data URI for self-contained rendering, or ""."""
+
+    import base64
+
+    path = find_logo(brand_dir)
+    if not path:
+        return ""
+    media = LOGO_MEDIA.get(path.suffix.lower(), "application/octet-stream")
+    encoded = base64.b64encode(path.read_bytes()).decode("ascii")
+    return f"data:{media};base64,{encoded}"
+
+
 def theme_to_yaml(theme: Theme) -> str:
     """Serialise a theme back to the compact seed form (for `ce theme` later)."""
 

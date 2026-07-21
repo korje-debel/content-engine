@@ -119,13 +119,34 @@ def render_document(
     recipe: str,
     instance: str = "default",
     format: str | None = None,
+    theme: str | None = None,
 ) -> dict:
     """Assemble the branded document from previously saved sections."""
 
     ws = Workspace.load(workspace)
     engine = Engine(ws)
-    output = engine.render(recipe, instance, format)
+    output = engine.render(recipe, instance, format, theme=theme)
     return {"recipe": recipe, "instance": instance, "output_path": str(output)}
+
+
+def preview_document(
+    workspace: str,
+    recipe: str,
+    instance: str = "default",
+    theme: str | None = None,
+) -> dict:
+    """Render an HTML preview at a fixed path — restyle as many times as you
+    like without minting new document versions."""
+
+    ws = Workspace.load(workspace)
+    engine = Engine(ws)
+    output = engine.render(recipe, instance, "html", theme=theme, basename="preview")
+    return {
+        "recipe": recipe,
+        "instance": instance,
+        "theme": theme or "",
+        "output_path": str(output),
+    }
 
 
 def list_facts(workspace: str, domain: str | None = None) -> list[dict]:
@@ -235,6 +256,102 @@ def generate_theme(workspace: str, describe: str, save: bool = False, mock: bool
     if save:
         save_theme_spec(ws.root / "brand", spec)
     return {"spec": spec, "saved": save}
+
+
+# ── brand ───────────────────────────────────────────────────────────────────
+
+
+def get_brand(workspace: str) -> dict:
+    """The company's design system: default theme seed, logo, named themes."""
+
+    import yaml
+
+    from content_engine.theme import find_logo, list_workspace_themes, load_theme, theme_to_yaml
+    from content_engine.theme.load import LOGO_MEDIA
+
+    ws = Workspace.load(workspace)
+    brand = ws.root / "brand"
+    theme = load_theme(brand)
+    logo = find_logo(brand)
+    return {
+        "theme": yaml.safe_load(theme_to_yaml(theme)),
+        "mood": theme.mood,
+        "logo": (
+            {"filename": logo.name, "media": LOGO_MEDIA.get(logo.suffix.lower(), "")}
+            if logo
+            else None
+        ),
+        "themes": list_workspace_themes(brand),
+    }
+
+
+def put_brand_theme(workspace: str, spec: dict) -> dict:
+    """Set the company default theme (brand/theme.yaml) from a seed mapping."""
+
+    ws = Workspace.load(workspace)
+    theme_from_mapping(spec)  # validates it builds before we persist
+    save_theme_spec(ws.root / "brand", spec)
+    return {"saved": True, "spec": spec}
+
+
+def put_brand_logo(workspace: str, filename: str, content_base64: str) -> dict:
+    """Store the company logo (upload only — no research). Replaces any prior
+    logo regardless of extension so ``find_logo`` stays unambiguous."""
+
+    import base64
+    import binascii
+    from pathlib import Path
+
+    from content_engine.errors import ConfigError
+    from content_engine.theme.load import LOGO_MEDIA, LOGO_NAMES
+
+    suffix = Path(filename).suffix.lower()
+    if suffix not in LOGO_MEDIA:
+        raise ConfigError(f"Unsupported logo type {suffix!r}; use one of {sorted(LOGO_MEDIA)}.")
+    try:
+        blob = base64.b64decode(content_base64, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise ConfigError("Logo content must be valid base64.") from exc
+    if not blob:
+        raise ConfigError("Logo content is empty.")
+    if len(blob) > 2 * 1024 * 1024:
+        raise ConfigError("Logo too large (2 MB max).")
+
+    ws = Workspace.load(workspace)
+    brand = ws.root / "brand"
+    brand.mkdir(parents=True, exist_ok=True)
+    for name in LOGO_NAMES:
+        existing = brand / name
+        if existing.exists():
+            existing.unlink()
+    path = brand / f"logo{suffix}"
+    path.write_bytes(blob)
+    return {"saved": True, "filename": path.name, "bytes": len(blob)}
+
+
+def list_themes(workspace: str) -> dict:
+    """Everything the style picker shows: built-in presets plus this
+    workspace's own named themes. Each entry carries its seed (palette,
+    pairing, layout) so the UI can paint swatches without another call."""
+
+    from content_engine.theme import list_presets, list_workspace_themes
+
+    ws = Workspace.load(workspace)
+    return {
+        "presets": list_presets(),
+        "workspace": list_workspace_themes(ws.root / "brand"),
+    }
+
+
+def save_workspace_theme(workspace: str, name: str, spec: dict) -> dict:
+    """Save a named theme into the workspace wardrobe (brand/themes/<name>.yaml)."""
+
+    from content_engine.theme import save_named_theme
+
+    ws = Workspace.load(workspace)
+    theme_from_mapping(spec)  # validates it builds before we persist
+    save_named_theme(ws.root / "brand", name, spec)
+    return {"saved": True, "id": name}
 
 
 # ── section library ─────────────────────────────────────────────────────────
