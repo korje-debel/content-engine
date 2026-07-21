@@ -261,12 +261,18 @@ def generate_theme(workspace: str, describe: str, save: bool = False, mock: bool
 # ── the deck surface ────────────────────────────────────────────────────────
 
 
-def design_deck(workspace: str, recipe: str, instance: str = "default", mock: bool = False) -> dict:
+def design_deck(
+    workspace: str,
+    recipe: str,
+    instance: str = "default",
+    mock: bool = False,
+    guidance: str = "",
+) -> dict:
     """Run the designer over the composed document; save + return the plan."""
 
     ws = Workspace.load(workspace)
     engine = Engine(ws, llm=default_client(mock=mock))
-    plan = engine.design_deck(recipe, instance)
+    plan = engine.design_deck(recipe, instance, guidance=guidance)
     return {"recipe": recipe, "instance": instance, "plan": plan.to_dict()}
 
 

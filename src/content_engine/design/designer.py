@@ -116,6 +116,7 @@ def design_deck_plan(
     doc_title: str,
     audience: str,
     sections: list[SectionContent],
+    guidance: str = "",
 ) -> DesignPlan:
     system = (
         _SYSTEM.replace("%CATALOG%", _catalog())

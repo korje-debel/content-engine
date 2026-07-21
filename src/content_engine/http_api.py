@@ -111,6 +111,7 @@ def build_app():
             body["recipe"],
             body.get("instance", "default"),
             bool(body.get("mock", False)),
+            str(body.get("guidance", "")),
         )
 
     @app.get("/design")

@@ -242,7 +242,9 @@ class Engine:
 
     # ---- the deck surface --------------------------------------------------
 
-    def design_deck(self, recipe_id: str, instance: str = "default") -> DesignPlan:
+    def design_deck(
+        self, recipe_id: str, instance: str = "default", guidance: str = ""
+    ) -> DesignPlan:
         """Have the designer map this document's sections into a deck plan
         (LLM with a deterministic fallback) and persist it as design.yaml."""
 
@@ -257,6 +259,7 @@ class Engine:
             (manifest.title if manifest and manifest.title else recipe.title),
             manifest.audience if manifest else "",
             [(d.section_id, d.title, d.body) for d in drafts],
+            guidance=guidance,
         )
         return save_design(self.instance_dir(recipe_id, instance), plan)
 
