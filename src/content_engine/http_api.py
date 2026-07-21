@@ -101,6 +101,36 @@ def build_app():
             body.get("theme"),
         )
 
+    # ── the deck surface ────────────────────────────────────────────────
+
+    @app.post("/design")
+    def design(body: dict = Body(...)):
+        return _guard(
+            service.design_deck,
+            _confine(body["workspace"]),
+            body["recipe"],
+            body.get("instance", "default"),
+            bool(body.get("mock", False)),
+        )
+
+    @app.get("/design")
+    def get_design(
+        workspace: str = Query(...), recipe: str = Query(...), instance: str = "default"
+    ):
+        return _guard(service.get_deck_design, _confine(workspace), recipe, instance)
+
+    @app.post("/design/render")
+    def design_render(body: dict = Body(...)):
+        return _guard(
+            service.render_deck,
+            _confine(body["workspace"]),
+            body["recipe"],
+            body.get("instance", "default"),
+            body.get("format", "pdf"),
+            body.get("theme"),
+            bool(body.get("preview", False)),
+        )
+
     # ── brand & themes ──────────────────────────────────────────────────
 
     @app.get("/brand")

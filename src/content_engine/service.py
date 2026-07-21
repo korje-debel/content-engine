@@ -258,6 +258,50 @@ def generate_theme(workspace: str, describe: str, save: bool = False, mock: bool
     return {"spec": spec, "saved": save}
 
 
+# ── the deck surface ────────────────────────────────────────────────────────
+
+
+def design_deck(workspace: str, recipe: str, instance: str = "default", mock: bool = False) -> dict:
+    """Run the designer over the composed document; save + return the plan."""
+
+    ws = Workspace.load(workspace)
+    engine = Engine(ws, llm=default_client(mock=mock))
+    plan = engine.design_deck(recipe, instance)
+    return {"recipe": recipe, "instance": instance, "plan": plan.to_dict()}
+
+
+def get_deck_design(workspace: str, recipe: str, instance: str = "default") -> dict:
+    ws = Workspace.load(workspace)
+    engine = Engine(ws)
+    plan = engine.get_design(recipe, instance)
+    return {"recipe": recipe, "instance": instance, "plan": plan.to_dict() if plan else None}
+
+
+def render_deck(
+    workspace: str,
+    recipe: str,
+    instance: str = "default",
+    format: str = "pdf",
+    theme: str | None = None,
+    preview: bool = False,
+) -> dict:
+    """Render the designed deck. Preview renders HTML at a fixed path —
+    restyle freely without minting versions."""
+
+    ws = Workspace.load(workspace)
+    engine = Engine(ws)
+    if preview:
+        output = engine.render_deck(recipe, instance, "html", theme=theme, basename="deck-preview")
+    else:
+        output = engine.render_deck(recipe, instance, format, theme=theme)
+    return {
+        "recipe": recipe,
+        "instance": instance,
+        "theme": theme or "",
+        "output_path": str(output),
+    }
+
+
 # ── brand ───────────────────────────────────────────────────────────────────
 
 

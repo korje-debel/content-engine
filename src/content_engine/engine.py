@@ -18,6 +18,9 @@ import yaml
 
 from content_engine import composition
 from content_engine.brain import Confidence, Visibility
+from content_engine.design import DesignPlan, load_design, save_design
+from content_engine.design.designer import design_deck_plan
+from content_engine.errors import ConfigError, RenderError
 from content_engine.llm.base import LLMClient, default_client
 from content_engine.modules import MODULES_BY_TYPE, Module, SectionDraft
 from content_engine.recipes import RECIPES, Recipe, get_recipe, load_recipe_dir
@@ -186,6 +189,21 @@ class Engine:
 
     # ---- rendering ---------------------------------------------------------
 
+    def _render_drafts(self, recipe_id: str, instance: str) -> list[SectionDraft]:
+        """The sections a render (document or deck) actually draws."""
+
+        resolved = self.resolved_document(recipe_id, instance)
+        if resolved is not None:
+            # Composed document: manifest order, linked sections pulled from
+            # the library at render time.
+            return [
+                SectionDraft(section_id=r.id, title=r.title, body=r.body, status="approved")
+                for r in resolved
+                if r.body and not r.missing
+            ]
+        # Legacy instance — original behavior, untouched.
+        return [d for d in self.saved_sections(recipe_id, instance) if d.status != "skipped"]
+
     def render(
         self,
         recipe_id: str,
@@ -195,18 +213,7 @@ class Engine:
         basename: str | None = None,
     ) -> Path:
         recipe = self.recipe(recipe_id)
-        resolved = self.resolved_document(recipe_id, instance)
-        if resolved is not None:
-            # Composed document: manifest order, linked sections pulled from
-            # the library at render time.
-            drafts = [
-                SectionDraft(section_id=r.id, title=r.title, body=r.body, status="approved")
-                for r in resolved
-                if r.body and not r.missing
-            ]
-        else:
-            # Legacy instance — original behavior, untouched.
-            drafts = [d for d in self.saved_sections(recipe_id, instance) if d.status != "skipped"]
+        drafts = self._render_drafts(recipe_id, instance)
         brand_dir = self.ws.root / "brand"
         # Theme precedence: explicit request → the document's manifest → the
         # company default (brand/theme.yaml) → engine default.
@@ -232,6 +239,91 @@ class Engine:
             out_dir,
             basename=basename or self._next_basename(out_dir, recipe_id),
         )
+
+    # ---- the deck surface --------------------------------------------------
+
+    def design_deck(self, recipe_id: str, instance: str = "default") -> DesignPlan:
+        """Have the designer map this document's sections into a deck plan
+        (LLM with a deterministic fallback) and persist it as design.yaml."""
+
+        recipe = self.recipe(recipe_id)
+        drafts = self._render_drafts(recipe_id, instance)
+        if not drafts:
+            raise ConfigError("Nothing to design yet — draft the document first.")
+        manifest = self.manifest(recipe_id, instance)
+        plan = design_deck_plan(
+            self.llm,
+            self.ws.name,
+            (manifest.title if manifest and manifest.title else recipe.title),
+            manifest.audience if manifest else "",
+            [(d.section_id, d.title, d.body) for d in drafts],
+        )
+        return save_design(self.instance_dir(recipe_id, instance), plan)
+
+    def get_design(self, recipe_id: str, instance: str = "default") -> DesignPlan | None:
+        return load_design(self.instance_dir(recipe_id, instance))
+
+    def render_deck(
+        self,
+        recipe_id: str,
+        instance: str = "default",
+        fmt: str = "html",
+        theme: str | None = None,
+        basename: str | None = None,
+    ) -> Path:
+        from content_engine.renderers.deck import build_deck_html, deck_html_to_pdf
+        from content_engine.theme.load import LOGO_MEDIA
+
+        recipe = self.recipe(recipe_id)
+        plan = self.get_design(recipe_id, instance)
+        if plan is None:
+            raise ConfigError("No deck design yet — design the deck first.")
+        drafts = self._render_drafts(recipe_id, instance)
+        sections = {d.section_id: (d.title, d.body) for d in drafts}
+        manifest = self.manifest(recipe_id, instance)
+        brand_dir = self.ws.root / "brand"
+        theme_name = theme or plan.theme or (manifest.theme if manifest else "")
+        resolved_theme = resolve_theme(brand_dir, theme_name or None)
+
+        # Brand-bucket images resolve to data URIs here — the plan only ever
+        # names files; the renderer only ever sees safe embedded bytes.
+        import base64
+
+        pages = []
+        for page in plan.pages:
+            blocks = []
+            for block in page.blocks:
+                if block.get("type") == "image":
+                    name = str(block.get("src", "")).removeprefix("brand:")
+                    path = brand_dir / "images" / Path(name).name
+                    if path.exists():
+                        media = LOGO_MEDIA.get(path.suffix.lower(), "image/png")
+                        encoded = base64.b64encode(path.read_bytes()).decode("ascii")
+                        block = {**block, "_data_uri": f"data:{media};base64,{encoded}"}
+                blocks.append(block)
+            pages.append(type(page)(layout=page.layout, blocks=blocks, note=page.note))
+        plan = type(plan)(surface=plan.surface, theme=plan.theme, pages=pages)
+
+        html_str = build_deck_html(
+            plan,
+            sections,
+            self.ws.name,
+            (manifest.title if manifest and manifest.title else recipe.title),
+            resolved_theme,
+            logo=logo_data_uri(brand_dir),
+        )
+        out_dir = self.instance_dir(recipe_id, instance) / "output"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        base = basename or self._next_basename(out_dir, f"{recipe_id}-deck")
+        if fmt == "html":
+            path = out_dir / f"{base}.html"
+            path.write_text(html_str, encoding="utf-8")
+            return path
+        if fmt == "pdf":
+            path = out_dir / f"{base}.pdf"
+            deck_html_to_pdf(html_str, path)
+            return path
+        raise RenderError(f"Deck format must be html or pdf, not {fmt!r}.")
 
     def _next_basename(self, out_dir: Path, recipe_id: str) -> str:
         """A fresh ``<recipe>-v<n>`` per render, so every rendered version keeps
