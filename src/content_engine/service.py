@@ -314,6 +314,8 @@ def render_deck(
 def get_brand(workspace: str) -> dict:
     """The company's design system: default theme seed, logo, named themes."""
 
+    from dataclasses import asdict
+
     import yaml
 
     from content_engine.theme import find_logo, list_workspace_themes, load_theme, theme_to_yaml
@@ -332,6 +334,20 @@ def get_brand(workspace: str) -> dict:
             else None
         ),
         "themes": list_workspace_themes(brand),
+        # The full derived system — what the seeds become. A brand kit is a
+        # system you can see, not four pickers.
+        "derived": {
+            "light": asdict(theme.light),
+            "dark": asdict(theme.dark),
+            "fonts": {
+                "name": theme.fonts.name,
+                "display": theme.fonts.display,
+                "body": theme.fonts.body,
+                "label": theme.fonts.label,
+                "scale": theme.fonts.scale,
+            },
+            "layout": {"density": theme.layout.density, "radius": theme.layout.radius},
+        },
     }
 
 
