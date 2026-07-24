@@ -1,0 +1,31 @@
+id: mvp_plan
+category: product
+type: projector
+title: MVP Plan
+renderer: pdf
+sections:
+  - id: the_problem
+    title: The Problem
+    facts: [problem.headline, market.target_customer]
+    library: problem
+    instruction: "State the problem this MVP exists to test, and for whom. Two or three sentences, concrete."
+  - id: the_bet
+    title: The Bet
+    facts: [solution.description]
+    instruction: "The riskiest assumption this MVP will prove or kill, stated as a bet. One short paragraph."
+  - id: scope
+    title: What Is In, What Is Out
+    facts: [solution.description]
+    instruction: "Two short lists. In: the smallest feature set that tests the bet. Out: everything deliberately deferred, named so it stays out."
+  - id: milestones
+    title: Milestones
+    facts: []
+    instruction: "Three to five dated milestones from first commit to first user feedback. Use [TBD] for dates not provided."
+  - id: success_metrics
+    title: What Success Looks Like
+    facts: [traction.summary]
+    instruction: "The two or three numbers that decide whether the bet held. Real thresholds, not vibes."
+  - id: next_steps
+    title: Next Steps
+    facts: []
+    instruction: "What happens the week after this plan is approved: who builds, where it runs, when it ships."
