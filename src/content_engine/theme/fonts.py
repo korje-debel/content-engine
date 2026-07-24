@@ -31,6 +31,12 @@ class FontPairing:
     font_faces: str = ""  # @font-face data-URI CSS, when a face is embedded
 
 
+#: Ge'ez-capable stack — Ethiopic glyphs render before any Latin fallback.
+_ETHIOPIC = (
+    '"Noto Sans Ethiopic", "Abyssinica SIL", Ebrima, Nyala, '
+    '-apple-system, "Segoe UI", system-ui, Arial, sans-serif'
+)
+
 PAIRINGS: dict[str, FontPairing] = {
     "editorial-serif": FontPairing(
         "editorial-serif", display=_SERIF, body=_SERIF, label=_SANS, scale=1.25
@@ -40,6 +46,7 @@ PAIRINGS: dict[str, FontPairing] = {
         "modern-sans", display=_GROTESQUE, body=_SANS, label=_SANS, scale=1.22
     ),
     "technical": FontPairing("technical", display=_GROTESQUE, body=_SANS, label=_MONO, scale=1.2),
+    "ethiopic": FontPairing("ethiopic", display=_ETHIOPIC, body=_ETHIOPIC, label=_SANS, scale=1.22),
 }
 
 DEFAULT_PAIRING = "editorial-serif"

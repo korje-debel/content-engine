@@ -8,6 +8,8 @@ thin and fully testable without an MCP client.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from content_engine.brain import Confidence, Visibility
 from content_engine.engine import Engine
 from content_engine.fact_descriptions import RESEARCHABLE, describe
@@ -418,6 +420,107 @@ def save_workspace_theme(workspace: str, name: str, spec: dict) -> dict:
     theme_from_mapping(spec)  # validates it builds before we persist
     save_named_theme(ws.root / "brand", name, spec)
     return {"saved": True, "id": name}
+
+
+# ── brand studio: identity + the guideline book ─────────────────────────────
+
+BOOK_BASENAME = "brand-guideline"
+
+
+def _book_paths(brand: Path) -> dict[str, Path]:
+    book_dir = brand / "book"
+    return {
+        "dir": book_dir,
+        "pdf": book_dir / f"{BOOK_BASENAME}.pdf",
+        "html": book_dir / f"{BOOK_BASENAME}.html",
+    }
+
+
+def get_brand_identity(workspace: str) -> dict:
+    """The verbal identity plus the studio's completeness meter."""
+
+    from content_engine.brand import brand_completeness, load_identity
+    from content_engine.theme import find_logo
+
+    ws = Workspace.load(workspace)
+    brand = ws.root / "brand"
+    identity = load_identity(brand)
+    return {
+        "identity": identity.to_dict() if identity else None,
+        **brand_completeness(
+            brand,
+            has_logo=find_logo(brand) is not None,
+            has_book=_book_paths(brand)["pdf"].exists(),
+        ),
+    }
+
+
+def put_brand_identity(workspace: str, identity: dict) -> dict:
+    """Save the verbal identity (archetypes, tenets, name rules, voice).
+
+    Partial updates merge over what is already stored, so the studio chat
+    can lock one chapter at a time."""
+
+    from content_engine.brand import BrandIdentity, brand_completeness, load_identity, save_identity
+    from content_engine.theme import find_logo
+
+    ws = Workspace.load(workspace)
+    brand = ws.root / "brand"
+    current = load_identity(brand)
+    merged = {**(current.to_dict() if current else {}), **identity}
+    saved = save_identity(brand, BrandIdentity.from_dict(merged))
+    return {
+        "saved": True,
+        "identity": saved.to_dict(),
+        **brand_completeness(
+            brand,
+            has_logo=find_logo(brand) is not None,
+            has_book=_book_paths(brand)["pdf"].exists(),
+        ),
+    }
+
+
+def render_brand_book(workspace: str, format: str = "pdf", preview: bool = False) -> dict:
+    """Render the full guideline book from the stored system — identity,
+    derived theme, and the real logo. Preview writes HTML only."""
+
+    from content_engine.brand import load_identity
+    from content_engine.renderers.brandbook import brand_book_to_pdf, build_brand_book_html
+    from content_engine.theme import load_theme, logo_data_uri
+
+    ws = Workspace.load(workspace)
+    brand = ws.root / "brand"
+    paths = _book_paths(brand)
+    paths["dir"].mkdir(parents=True, exist_ok=True)
+
+    identity = load_identity(brand)
+    tagline = ""
+    fact = ws.brain.get("company.tagline")
+    if fact is not None:
+        tagline = fact.value
+    page_html = build_brand_book_html(
+        company=ws.name,
+        tagline=tagline,
+        identity=identity,
+        theme=load_theme(brand),
+        logo=logo_data_uri(brand),
+    )
+    paths["html"].write_text(page_html, encoding="utf-8")
+    if preview or format == "html":
+        return {"format": "html", "output_path": str(paths["html"])}
+    brand_book_to_pdf(page_html, paths["pdf"])
+    return {"format": "pdf", "output_path": str(paths["pdf"])}
+
+
+def get_brand_book(workspace: str) -> dict:
+    """Where the rendered book lives, if it exists yet."""
+
+    ws = Workspace.load(workspace)
+    paths = _book_paths(ws.root / "brand")
+    return {
+        "pdf": str(paths["pdf"]) if paths["pdf"].exists() else None,
+        "html": str(paths["html"]) if paths["html"].exists() else None,
+    }
 
 
 # ── section library ─────────────────────────────────────────────────────────

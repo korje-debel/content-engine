@@ -1,0 +1,112 @@
+"""The brand studio — identity store, completeness meter, and the book."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from content_engine import service
+from content_engine.brand import BrandIdentity, Tenet, load_identity, save_identity
+from content_engine.workspace import scaffold
+
+IDENTITY = {
+    "archetypes": {"caregiver": 70, "hero": 30},
+    "tenets": [
+        {
+            "name": "Trustworthy",
+            "line": "We keep the promise before we make the next one.",
+            "verbal_tips": ["Plain sentences", "No hype words"],
+            "visual_tips": ["Generous whitespace", "One accent, used rarely"],
+        },
+        {"name": "Hopeful", "line": "Tesfa means hope."},
+        {"name": "Grounded", "line": "Evidence before adjectives."},
+    ],
+    "everyday_name": "Nimbus",
+    "never_names": ["Nimbus AI Technologies PLC", "NIMBUS"],
+    "voice_do": ["Speak founder-to-founder"],
+    "voice_dont": ["Corporate throat-clearing"],
+}
+
+
+def workspace(tmp_path) -> str:
+    scaffold(tmp_path / "co", "Nimbus AI")
+    return str(tmp_path / "co")
+
+
+def test_identity_round_trip(tmp_path):
+    brand = tmp_path / "brand"
+    saved = save_identity(
+        brand,
+        BrandIdentity(
+            archetypes={"sage": 100},
+            tenets=[Tenet(name="Calm", line="Never shouts.")],
+            everyday_name="Nimbus",
+        ),
+    )
+    assert saved.updated  # stamped on save
+    loaded = load_identity(brand)
+    assert loaded is not None
+    assert loaded.archetypes == {"sage": 100}
+    assert loaded.tenets[0].name == "Calm"
+
+
+def test_put_identity_merges_partial_updates(tmp_path):
+    ws = workspace(tmp_path)
+    service.put_brand_identity(ws, {"tenets": IDENTITY["tenets"]})
+    out = service.put_brand_identity(ws, {"voice_do": ["Be direct"], "voice_dont": ["Buzzwords"]})
+    # The earlier chapter survives the later partial save.
+    assert len(out["identity"]["tenets"]) == 3
+    assert out["identity"]["voice_do"] == ["Be direct"]
+
+
+def test_completeness_meter_rises(tmp_path):
+    ws = workspace(tmp_path)
+    empty = service.get_brand_identity(ws)
+    assert empty["identity"] is None
+    assert empty["parts"]["tenets"] is False
+
+    out = service.put_brand_identity(ws, IDENTITY)
+    assert out["parts"]["tenets"] is True
+    assert out["parts"]["archetypes"] is True
+    assert out["parts"]["voice"] is True
+    assert out["parts"]["name_rules"] is True
+    assert out["parts"]["book"] is False  # not rendered yet
+    assert out["completeness"] > empty["completeness"]
+
+
+def test_brand_book_preview_renders_the_system(tmp_path):
+    ws = workspace(tmp_path)
+    service.put_brand_identity(ws, IDENTITY)
+    out = service.render_brand_book(ws, preview=True)
+    html = Path(out["output_path"]).read_text(encoding="utf-8")
+    assert "Brand Guideline" in html
+    assert ":Trustworthy" in html  # tenet page, Digaf-style colon
+    assert "Nimbus AI Technologies PLC" in html  # the never-list
+    assert "CMYK" in html  # print values on the swatches
+    assert "ሰላም" in html  # Ethiopic specimen is first-class
+    assert "Letterhead" in html  # applications page
+    # Book status endpoint sees the preview HTML but no PDF yet.
+    book = service.get_brand_book(ws)
+    assert book["html"] and book["pdf"] is None
+
+
+def test_brand_book_survives_empty_identity(tmp_path):
+    ws = workspace(tmp_path)
+    out = service.render_brand_book(ws, preview=True)
+    html = Path(out["output_path"]).read_text(encoding="utf-8")
+    assert "Brand Guideline" in html
+
+
+def test_brand_book_escapes_markup(tmp_path):
+    ws = workspace(tmp_path)
+    service.put_brand_identity(ws, {"everyday_name": "<script>alert(1)</script>"})
+    out = service.render_brand_book(ws, preview=True)
+    html = Path(out["output_path"]).read_text(encoding="utf-8")
+    assert "<script>alert(1)</script>" not in html
+
+
+def test_ethiopic_pairing_exists():
+    from content_engine.theme.fonts import get_pairing
+
+    pairing = get_pairing("ethiopic")
+    assert pairing.name == "ethiopic"
+    assert "Noto Sans Ethiopic" in pairing.display

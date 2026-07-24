@@ -151,6 +151,29 @@ def build_app():
             body["content_base64"],
         )
 
+    @app.get("/brand/identity")
+    def brand_identity(workspace: str = Query(...)):
+        return _guard(service.get_brand_identity, _confine(workspace))
+
+    @app.post("/brand/identity")
+    def brand_identity_put(body: dict = Body(...)):
+        return _guard(
+            service.put_brand_identity, _confine(body["workspace"]), body["identity"]
+        )
+
+    @app.post("/brand/book/render")
+    def brand_book_render(body: dict = Body(...)):
+        return _guard(
+            service.render_brand_book,
+            _confine(body["workspace"]),
+            body.get("format", "pdf"),
+            bool(body.get("preview", False)),
+        )
+
+    @app.get("/brand/book")
+    def brand_book(workspace: str = Query(...)):
+        return _guard(service.get_brand_book, _confine(workspace))
+
     @app.get("/themes")
     def themes(workspace: str = Query(...)):
         return _guard(service.list_themes, _confine(workspace))
