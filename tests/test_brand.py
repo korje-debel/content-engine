@@ -129,6 +129,71 @@ def test_brand_book_survives_empty_identity(tmp_path):
     assert "Brand Guidelines" in html
 
 
+def test_book_manifest_maps_filled_and_ghost_pages(tmp_path):
+    ws = workspace(tmp_path)
+    empty = {p["id"]: p for p in service.get_brand_book_manifest(ws)["pages"]}
+    assert empty["palette"]["filled"] is True  # the theme always exists
+    assert empty["about"]["filled"] is False  # identity not written yet
+    assert empty["photography"]["future"] is True
+    assert empty["stationery"]["filled"] is True  # touchpoints render in any theme
+
+    service.put_brand_identity(ws, IDENTITY)
+    full = {p["id"]: p for p in service.get_brand_book_manifest(ws)["pages"]}
+    assert full["about"]["filled"] is True
+    assert full["tenet-0"]["title"] == "Tenet: Trustworthy"
+    assert "tenet-2" in full
+
+
+def test_book_page_renders_real_and_ghost(tmp_path):
+    ws = workspace(tmp_path)
+    ghost = service.get_brand_book_page(ws, "about")["html"]
+    assert "Ask the Design Director" in ghost  # a designed placeholder
+    assert "Personality &amp; Archetype" in ghost
+
+    service.put_brand_identity(ws, IDENTITY)
+    real = service.get_brand_book_page(ws, "about")["html"]
+    assert "The Caregiver-Hero" in real
+    tenet = service.get_brand_book_page(ws, "tenet-0")["html"]
+    assert ":Trustworthy" in tenet
+
+    social = service.get_brand_book_page(ws, "social-kit")["html"]
+    assert "Post frame" in social
+
+
+def test_book_page_unknown_id_errors(tmp_path):
+    from content_engine.errors import RenderError
+
+    ws = workspace(tmp_path)
+    try:
+        service.get_brand_book_page(ws, "not-a-page")
+        raise AssertionError("expected RenderError")
+    except RenderError:
+        pass
+
+
+def test_touchpoint_builders_carry_the_system(tmp_path):
+    from content_engine.brand import BrandIdentity
+    from content_engine.renderers import touchpoints as tp
+    from content_engine.theme.defaults import default_theme
+
+    ctx = tp._make_ctx(
+        "Nimbus AI",
+        "AI for logistics",
+        BrandIdentity.from_dict(IDENTITY),
+        default_theme(),
+        "",
+    )
+    letterhead = tp.letterhead_html(ctx)
+    assert "Nimbus" in letterhead and "data:image/svg+xml" in letterhead
+    card = tp.business_card_html(ctx)
+    assert "Companies are made of departments." in card
+    post = tp.social_post_html(ctx)
+    assert "Welcome to an office that remembers you." in post
+    sig = tp.email_signature_html(ctx)
+    assert "<table" in sig  # email clients accept nothing better
+    assert len(tp.TOUCHPOINTS) == 9
+
+
 def test_pattern_is_deterministic():
     from content_engine.brand import border_band_svg
 

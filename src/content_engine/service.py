@@ -480,36 +480,86 @@ def put_brand_identity(workspace: str, identity: dict) -> dict:
     }
 
 
+def _book_inputs(ws) -> dict:  # noqa: ANN001 — Workspace
+    """Everything the book builders need, gathered once."""
+
+    from content_engine.brand import load_identity
+    from content_engine.theme import load_theme, logo_data_uri
+
+    brand = ws.root / "brand"
+    tagline = ""
+    fact = ws.brain.get("company.tagline")
+    if fact is not None:
+        tagline = fact.value
+    return {
+        "company": ws.name,
+        "tagline": tagline,
+        "identity": load_identity(brand),
+        "theme": load_theme(brand),
+        "logo": logo_data_uri(brand),
+    }
+
+
+def get_brand_book_manifest(workspace: str) -> dict:
+    """The master page map with per-page filled/ghost status — the wall."""
+
+    from content_engine.renderers.brandbook import book_manifest
+
+    ws = Workspace.load(workspace)
+    return {"pages": book_manifest(**_book_inputs(ws))}
+
+
+def get_brand_book_page(workspace: str, page_id: str) -> dict:
+    """One page of the book as standalone HTML — real if filled, ghost if not."""
+
+    from content_engine.renderers.brandbook import render_book_page
+
+    ws = Workspace.load(workspace)
+    return {"id": page_id, "html": render_book_page(**_book_inputs(ws), page_id=page_id)}
+
+
 def render_brand_book(workspace: str, format: str = "pdf", preview: bool = False) -> dict:
     """Render the full guideline book from the stored system — identity,
     derived theme, and the real logo. Preview writes HTML only."""
 
-    from content_engine.brand import load_identity
     from content_engine.renderers.brandbook import brand_book_to_pdf, build_brand_book_html
-    from content_engine.theme import load_theme, logo_data_uri
 
     ws = Workspace.load(workspace)
     brand = ws.root / "brand"
     paths = _book_paths(brand)
     paths["dir"].mkdir(parents=True, exist_ok=True)
 
-    identity = load_identity(brand)
-    tagline = ""
-    fact = ws.brain.get("company.tagline")
-    if fact is not None:
-        tagline = fact.value
-    page_html = build_brand_book_html(
-        company=ws.name,
-        tagline=tagline,
-        identity=identity,
-        theme=load_theme(brand),
-        logo=logo_data_uri(brand),
-    )
+    page_html = build_brand_book_html(**_book_inputs(ws))
     paths["html"].write_text(page_html, encoding="utf-8")
     if preview or format == "html":
         return {"format": "html", "output_path": str(paths["html"])}
     brand_book_to_pdf(page_html, paths["pdf"])
     return {"format": "pdf", "output_path": str(paths["pdf"])}
+
+
+def render_brand_touchpoints(workspace: str) -> dict:
+    """Render every touchpoint asset (stationery, social kit, banners,
+    presentation cover) from the current system into brand/touchpoints/."""
+
+    from content_engine.renderers.touchpoints import render_touchpoints
+
+    ws = Workspace.load(workspace)
+    out_dir = ws.root / "brand" / "touchpoints"
+    files = render_touchpoints(out_dir, **_book_inputs(ws))
+    return {"rendered": True, "files": files}
+
+
+def get_brand_touchpoints(workspace: str) -> dict:
+    """The touchpoint files that exist, with paths the file proxy can stream."""
+
+    ws = Workspace.load(workspace)
+    out_dir = ws.root / "brand" / "touchpoints"
+    files = []
+    if out_dir.exists():
+        for path in sorted(out_dir.iterdir()):
+            if path.is_file():
+                files.append({"filename": path.name, "path": str(path)})
+    return {"files": files}
 
 
 def get_brand_book(workspace: str) -> dict:

@@ -174,6 +174,25 @@ def build_app():
     def brand_book(workspace: str = Query(...)):
         return _guard(service.get_brand_book, _confine(workspace))
 
+    @app.get("/brand/book/manifest")
+    def brand_book_manifest(workspace: str = Query(...)):
+        return _guard(service.get_brand_book_manifest, _confine(workspace))
+
+    @app.post("/brand/touchpoints/render")
+    def brand_touchpoints_render(body: dict = Body(...)):
+        return _guard(service.render_brand_touchpoints, _confine(body["workspace"]))
+
+    @app.get("/brand/touchpoints")
+    def brand_touchpoints(workspace: str = Query(...)):
+        return _guard(service.get_brand_touchpoints, _confine(workspace))
+
+    @app.get("/brand/book/page")
+    def brand_book_page(workspace: str = Query(...), page: str = Query(...)):
+        from fastapi.responses import HTMLResponse
+
+        result = _guard(service.get_brand_book_page, _confine(workspace), page)
+        return HTMLResponse(result["html"])
+
     @app.get("/themes")
     def themes(workspace: str = Query(...)):
         return _guard(service.list_themes, _confine(workspace))
