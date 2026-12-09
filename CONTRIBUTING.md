@@ -8,7 +8,7 @@ new document types. This guide gets you set up and explains where things live.
 Requires Python 3.11+.
 
 ```bash
-git clone https://github.com/natedebel/content-engine
+git clone https://github.com/korje-debel/content-engine
 cd content-engine
 python -m venv .venv && source .venv/bin/activate    # Windows: .venv\Scripts\activate
 pip install -e ".[dev,llm,api,mcp]"

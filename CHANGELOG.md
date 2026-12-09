@@ -32,5 +32,5 @@ Initial release.
 - **Three front ends** — the `ce` CLI, an MCP server (`ce-mcp`), and an HTTP API
   (`ce-serve`), all thin shells over one library.
 
-[Unreleased]: https://github.com/natedebel/content-engine/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/natedebel/content-engine/releases/tag/v0.1.0
+[Unreleased]: https://github.com/korje-debel/content-engine/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/korje-debel/content-engine/releases/tag/v0.1.0

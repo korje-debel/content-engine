@@ -10,7 +10,7 @@ before upgrading.
 
 Please **do not open a public issue** for security vulnerabilities.
 
-Report privately via [GitHub Security Advisories](https://github.com/natedebel/content-engine/security/advisories/new),
+Report privately via [GitHub Security Advisories](https://github.com/korje-debel/content-engine/security/advisories/new),
 or email **nate@tesfa.ai** with:
 
 - a description of the issue and its impact,
