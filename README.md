@@ -13,7 +13,7 @@
 
 <br>
 
-[![CI](https://img.shields.io/github/actions/workflow/status/tesfa-ai/content-engine/ci.yml?branch=main&style=flat-square&label=CI&labelColor=1c1c1c)](https://github.com/tesfa-ai/content-engine/actions/workflows/ci.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/natedebel/content-engine/ci.yml?branch=main&style=flat-square&label=CI&labelColor=1c1c1c)](https://github.com/natedebel/content-engine/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/content-engine?style=flat-square&labelColor=1c1c1c&color=0E5A46)](https://pypi.org/project/content-engine/)
 [![Python](https://img.shields.io/pypi/pyversions/content-engine?style=flat-square&labelColor=1c1c1c)](https://pypi.org/project/content-engine/)
 [![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square&labelColor=1c1c1c)](LICENSE)
@@ -208,7 +208,7 @@ await fetch("http://127.0.0.1:8000/generate", {
 Issues and PRs welcome — adding a document type is often a one-file change.
 
 ```bash
-git clone https://github.com/tesfa-ai/content-engine && cd content-engine
+git clone https://github.com/natedebel/content-engine && cd content-engine
 pip install -e ".[dev,llm,api,mcp]"
 make check          # ruff + pyright + pytest
 ```

@@ -36,10 +36,10 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/tesfa-ai/content-engine"
-Repository = "https://github.com/tesfa-ai/content-engine"
-Issues = "https://github.com/tesfa-ai/content-engine/issues"
-Changelog = "https://github.com/tesfa-ai/content-engine/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/natedebel/content-engine"
+Repository = "https://github.com/natedebel/content-engine"
+Issues = "https://github.com/natedebel/content-engine/issues"
+Changelog = "https://github.com/natedebel/content-engine/blob/main/CHANGELOG.md"
 
 # Optional extras. The brain, HTML output, and OpenRouter work without any of these.
 [project.optional-dependencies]
