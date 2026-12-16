@@ -267,9 +267,7 @@ def poster_a3_html(c: _Ctx) -> str:
     return _doc(c, POSTER_A3.width, POSTER_A3.height, css, body)
 
 
-PRESENTATION_COVER = TouchpointSpec(
-    "presentation-cover", "Presentation cover", "png", 1280, 720
-)
+PRESENTATION_COVER = TouchpointSpec("presentation-cover", "Presentation cover", "png", 1280, 720)
 
 
 def presentation_cover_html(c: _Ctx) -> str:
@@ -326,8 +324,9 @@ def render_touchpoints(
     for spec, builder in html_specs:
         path = out_dir / f"{spec.id}.html"
         path.write_text(builder(ctx), encoding="utf-8")
-        results.append({"id": spec.id, "title": spec.title, "filename": path.name,
-                        "kind": spec.kind})
+        results.append(
+            {"id": spec.id, "title": spec.title, "filename": path.name, "kind": spec.kind}
+        )
 
     if browser_specs:
         try:
@@ -342,9 +341,7 @@ def render_touchpoints(
             browser = pw.chromium.launch()
             try:
                 for spec, builder in browser_specs:
-                    page = browser.new_page(
-                        viewport={"width": spec.width, "height": spec.height}
-                    )
+                    page = browser.new_page(viewport={"width": spec.width, "height": spec.height})
                     page.set_content(builder(ctx), wait_until="load")
                     if spec.kind == "pdf":
                         path = out_dir / f"{spec.id}.pdf"
@@ -359,8 +356,14 @@ def render_touchpoints(
                         path = out_dir / f"{spec.id}.png"
                         page.screenshot(path=str(path))
                     page.close()
-                    results.append({"id": spec.id, "title": spec.title,
-                                    "filename": path.name, "kind": spec.kind})
+                    results.append(
+                        {
+                            "id": spec.id,
+                            "title": spec.title,
+                            "filename": path.name,
+                            "kind": spec.kind,
+                        }
+                    )
             finally:
                 browser.close()
 

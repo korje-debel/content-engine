@@ -127,8 +127,7 @@ def _pg_about(c: _Ctx) -> str:
         for n, t in enumerate(i.personality)
     )
     mix = "".join(
-        f'<div class="arch"><p class="num">{int(v)}%</p>'
-        f'<p class="an">{_esc(k.title())}</p></div>'
+        f'<div class="arch"><p class="num">{int(v)}%</p><p class="an">{_esc(k.title())}</p></div>'
         for k, v in i.archetypes.items()
     )
     panel = (
@@ -146,9 +145,7 @@ def _pg_about(c: _Ctx) -> str:
         else ""
     )
     chips_html = (
-        f'<p class="sublabel">Our personality</p><div class="chips">{chips}</div>'
-        if chips
-        else ""
+        f'<p class="sublabel">Our personality</p><div class="chips">{chips}</div>' if chips else ""
     )
     return (
         _chapter("Who we are", f"About {c.everyday}")
@@ -270,8 +267,11 @@ def _pg_logo_backgrounds(c: _Ctx) -> str:
         f'<p class="lgl">On accent</p></div>'
     )
     return (
-        _chapter("Logo", "Approved backgrounds",
-                 "The mark lives on the brand's own grounds — never on noise.")
+        _chapter(
+            "Logo",
+            "Approved backgrounds",
+            "The mark lives on the brand's own grounds — never on noise.",
+        )
         + f'<div class="lgrow">{grounds}</div>'
         + '<p class="note">On photography: place the mark in a quiet area, '
         "or on a subtle solid panel when the background is busy.</p>"
@@ -280,9 +280,11 @@ def _pg_logo_backgrounds(c: _Ctx) -> str:
 
 def _pg_logo_clearspace(c: _Ctx) -> str:
     return (
-        _chapter("Logo", "Clear space and minimum size",
-                 "Clear space equal to the height of the mark on every side. "
-                 "Nothing enters that space.")
+        _chapter(
+            "Logo",
+            "Clear space and minimum size",
+            "Clear space equal to the height of the mark on every side. Nothing enters that space.",
+        )
         + f'<div class="cols"><div class="logostage">'
         f'<div class="clearbox">{c.mark}</div></div>'
         '<div><h3>Minimum sizes</h3><table class="sizes">'
@@ -311,8 +313,11 @@ def _pg_logo_rules(c: _Ctx) -> str:
 def _pg_logo_badges(c: _Ctx) -> str:
     p = c.p
     return (
-        _chapter("Logo", "Compact brand assets",
-                 "The mark alone, centered, at small sizes — favicon, avatar, seal.")
+        _chapter(
+            "Logo",
+            "Compact brand assets",
+            "The mark alone, centered, at small sizes — favicon, avatar, seal.",
+        )
         + '<div class="lgrow">'
         f'<div class="badge" style="background:{p.ink};color:{p.page}">{c.mark}</div>'
         f'<div class="badge ring" style="background:{p.page};color:{p.ink}">{c.mark}</div>'
@@ -337,9 +342,12 @@ def _palette_card(role: str, name: str, color: str, ink: str, outline: bool = Fa
 def _pg_palette(c: _Ctx) -> str:
     p = c.p
     return (
-        _chapter("Color", "The identity colors",
-                 "Derived from the seeds and contrast-checked. "
-                 "This is the whole palette — nothing else ships.")
+        _chapter(
+            "Color",
+            "The identity colors",
+            "Derived from the seeds and contrast-checked. "
+            "This is the whole palette — nothing else ships.",
+        )
         + '<div class="palcards">'
         + _palette_card("Primary", "Paper", p.page, p.ink, outline=True)
         + _palette_card("Secondary", "Ink", p.ink, p.page)
@@ -352,9 +360,12 @@ def _pg_palette(c: _Ctx) -> str:
 def _pg_color_usage(c: _Ctx) -> str:
     p = c.p
     return (
-        _chapter("Color", "60 / 30 / 10",
-                 "Paper dominates, ink carries the words, the accent is spent rarely "
-                 "— that restraint is what reads as premium.")
+        _chapter(
+            "Color",
+            "60 / 30 / 10",
+            "Paper dominates, ink carries the words, the accent is spent rarely "
+            "— that restraint is what reads as premium.",
+        )
         + '<div class="ratio">'
         f'<div style="flex:6;background:{p.page};color:{p.ink};'
         f'border:1px solid {p.line}"><span>60%</span></div>'
@@ -383,9 +394,12 @@ def _tint_row(label: str, base: str, ink: str) -> str:
 def _pg_tints(c: _Ctx) -> str:
     p = c.p
     return (
-        _chapter("Color", "Extended palette",
-                 "Use extended tones only when hierarchy or production requires them. "
-                 "Recognition stays anchored in the master colors.")
+        _chapter(
+            "Color",
+            "Extended palette",
+            "Use extended tones only when hierarchy or production requires them. "
+            "Recognition stays anchored in the master colors.",
+        )
         + _tint_row("Paper", p.page, p.ink)
         + _tint_row("Ink", p.ink, p.page)
         + _tint_row("Accent", p.accent, p.page)
@@ -396,9 +410,12 @@ def _pg_typography(c: _Ctx) -> str:
     f = c.f
     sample = "ጥበብ፣ ባህል እና ተስፋ — ሰላም።"
     return (
-        _chapter("Type", f"The {f.name} pairing",
-                 f"Display, body, and label roles on a {f.scale} modular scale. "
-                 "Hierarchy comes from difference, never from shouting.")
+        _chapter(
+            "Type",
+            f"The {f.name} pairing",
+            f"Display, body, and label roles on a {f.scale} modular scale. "
+            "Hierarchy comes from difference, never from shouting.",
+        )
         + f'<p class="spec-d" style="font-family:{f.display}">'
         "Aa — The quick brown fox jumps the lazy dog</p>"
         + f'<p class="spec-b" style="font-family:{f.body}">'
@@ -444,10 +461,13 @@ def _pg_pattern(c: _Ctx) -> str:
     fam = family_for(c.company)
     tonal = pattern_data_uri(p.page, seed=c.company, width=PAGE_W, height=64, opacity=0.2)
     return (
-        _chapter("Pattern", f"The {c.everyday} border pattern",
-                 f"A generative geometric band — the '{fam}' family, seeded by the "
-                 "company's own name, drawn in the brand's colors. A cultural "
-                 "signature that never competes with the logo.")
+        _chapter(
+            "Pattern",
+            f"The {c.everyday} border pattern",
+            f"A generative geometric band — the '{fam}' family, seeded by the "
+            "company's own name, drawn in the brand's colors. A cultural "
+            "signature that never competes with the logo.",
+        )
         + f'<div class="bandshow" style="background-image:url({c.band_ink})"></div>'
         + '<div class="patuse">'
         f'<div class="patcell" style="border:1px solid {p.line}">'
@@ -468,8 +488,9 @@ def _pg_imagery(c: _Ctx) -> str:
     i = c.ident
     rules = "".join(f"<li>{_esc(r)}</li>" for r in i.imagery_rules)
     return (
-        _chapter("Imagery", "Visual essence",
-                 "The brief every photographer and art director works from.")
+        _chapter(
+            "Imagery", "Visual essence", "The brief every photographer and art director works from."
+        )
         + f'<p class="serif-big">{_esc(i.imagery_essence)}</p>'
         + (f'<ul class="imgrules">{rules}</ul>' if rules else "")
     )
@@ -501,9 +522,12 @@ def _pg_stationery(c: _Ctx) -> str:
         f'<p class="es-c" style="color:{p.accent}">hello@example.com</p></div>'
     )
     return (
-        _chapter("Touchpoints", "Stationery",
-                 "These are not pictures — they are the live templates "
-                 "every future document renders on.")
+        _chapter(
+            "Touchpoints",
+            "Stationery",
+            "These are not pictures — they are the live templates "
+            "every future document renders on.",
+        )
         + f'<div class="apps">{letterhead}{card}{esig}</div>'
         + '<div class="applabels"><span>Letterhead</span>'
         "<span>Business card</span><span>Email signature</span></div>"
@@ -513,9 +537,7 @@ def _pg_stationery(c: _Ctx) -> str:
 def _pg_social(c: _Ctx) -> str:
     p = c.p
     post_band = pattern_data_uri(p.brass, seed=c.company, width=400, height=48)
-    avatar = (
-        f'<div class="soc avatar" style="background:{p.ink};color:{p.page}">{c.mark}</div>'
-    )
+    avatar = f'<div class="soc avatar" style="background:{p.ink};color:{p.page}">{c.mark}</div>'
     cover = (
         f'<div class="soc cover" style="background:{p.page};color:{p.ink};'
         f'border:1px solid {p.line}">'
@@ -530,8 +552,11 @@ def _pg_social(c: _Ctx) -> str:
         f'<div class="soc-post-foot">{c.mark}<span>{_esc(c.everyday)}</span></div></div>'
     )
     return (
-        _chapter("Touchpoints", "Social kit",
-                 "Avatar, cover, and post frame — recognizably yours in any feed.")
+        _chapter(
+            "Touchpoints",
+            "Social kit",
+            "Avatar, cover, and post frame — recognizably yours in any feed.",
+        )
         + f'<div class="socrow">{avatar}{cover}{post}</div>'
         + '<div class="applabels3"><span>Avatar</span><span>Cover</span>'
         "<span>Post frame</span></div>"
@@ -553,12 +578,15 @@ def _pg_banner(c: _Ctx) -> str:
         f'<p class="bp-head" style="color:{p.ink}">{_esc(c.tagline)}</p>'
         f'<div class="bp-rule" style="background:{p.accent}"></div>'
         f'<p class="bp-sub" style="color:{p.muted}">{_esc(c.everyday)} · {YEAR}</p>'
-        f'{c.mark}'
+        f"{c.mark}"
         f'<div class="bp-band" style="background-image:url({band})"></div></div>'
     )
     return (
-        _chapter("Touchpoints", "Banner & poster",
-                 "The loud surfaces, kept quiet: one headline, the mark, the band.")
+        _chapter(
+            "Touchpoints",
+            "Banner & poster",
+            "The loud surfaces, kept quiet: one headline, the mark, the band.",
+        )
         + f'<div class="bprow">{rollup}{poster}</div>'
         + '<div class="applabels3 two"><span>Roll-up banner</span><span>A3 poster</span>'
         "</div>"
@@ -576,8 +604,11 @@ def _pg_presentation(c: _Ctx) -> str:
         f'<div class="slide-band" style="background-image:url({band})"></div></div>'
     )
     return (
-        _chapter("Touchpoints", "Presentation",
-                 "The title slide every deck opens with — the system, on stage.")
+        _chapter(
+            "Touchpoints",
+            "Presentation",
+            "The title slide every deck opens with — the system, on stage.",
+        )
         + f'<div class="sliderow">{slide}</div>'
     )
 
@@ -620,94 +651,125 @@ def _never(_: _Ctx) -> bool:
 MASTER_MAP: list[PageSpec] = [
     PageSpec("cover", "Foundations", "Cover", _always, _pg_cover, "dark"),
     PageSpec(
-        "about", "Who We Are", "Personality & Archetype",
+        "about",
+        "Who We Are",
+        "Personality & Archetype",
         lambda c: bool(c.ident.personality or c.ident.archetype_name or c.ident.archetypes),
         _pg_about,
         ghost="Your personality traits and named archetype — who the brand is.",
     ),
     PageSpec(
-        "vision-purpose", "Who We Are", "Vision & Purpose",
+        "vision-purpose",
+        "Who We Are",
+        "Vision & Purpose",
         lambda c: bool(c.ident.vision or c.ident.purpose),
         _pg_vision,
         ghost="Where the company is going, and why it exists.",
     ),
     PageSpec(
-        "mission-values", "Who We Are", "Mission & Values",
+        "mission-values",
+        "Who We Are",
+        "Mission & Values",
         lambda c: bool(c.ident.mission or c.ident.values),
         _pg_mission,
         ghost="What you deliver, and the named values you hold.",
     ),
     PageSpec(
-        "essence", "Who We Are", "Brand Essence",
+        "essence",
+        "Who We Are",
+        "Brand Essence",
         lambda c: bool(c.ident.essence or c.tagline),
-        _pg_essence, "dark",
+        _pg_essence,
+        "dark",
         ghost="The essence phrase and your recommended tagline.",
     ),
     PageSpec(
-        "tenets", "Who We Are", "Tenets",
+        "tenets",
+        "Who We Are",
+        "Tenets",
         lambda c: bool(c.ident.tenets),
         lambda c: "",  # expanded dynamically into one page per tenet
         "dark",
         ghost="3–5 personality tenets, each with verbal and visual tips.",
     ),
     PageSpec(
-        "voice", "Our Voice", "Brand Tone",
+        "voice",
+        "Our Voice",
+        "Brand Tone",
         lambda c: bool(
-            c.ident.voice_tones or c.ident.say_example
-            or c.ident.voice_do or c.ident.voice_dont
+            c.ident.voice_tones or c.ident.say_example or c.ident.voice_do or c.ident.voice_dont
         ),
         _pg_voice,
         ghost="Named tones with rules, one exemplary line, and the avoid note.",
     ),
     PageSpec(
-        "name-rules", "Our Voice", "Company Name",
+        "name-rules",
+        "Our Voice",
+        "Company Name",
         lambda c: bool(c.ident.everyday_name or c.ident.never_names),
         _pg_name,
         ghost="The everyday name and the never-list.",
     ),
     PageSpec(
-        "logo-backgrounds", "Logo System", "Approved Backgrounds",
-        lambda c: c.has_logo, _pg_logo_backgrounds,
+        "logo-backgrounds",
+        "Logo System",
+        "Approved Backgrounds",
+        lambda c: c.has_logo,
+        _pg_logo_backgrounds,
         ghost="Upload your mark — it renders on the brand's approved grounds.",
     ),
     PageSpec(
-        "logo-clearspace", "Logo System", "Clear Space & Size",
-        lambda c: c.has_logo, _pg_logo_clearspace,
+        "logo-clearspace",
+        "Logo System",
+        "Clear Space & Size",
+        lambda c: c.has_logo,
+        _pg_logo_clearspace,
         ghost="Clear space and minimum sizes, measured from your real mark.",
     ),
     PageSpec("logo-rules", "Logo System", "Logo Rules", _always, _pg_logo_rules),
     PageSpec(
-        "logo-badges", "Logo System", "Badges & Favicon",
-        lambda c: c.has_logo, _pg_logo_badges,
+        "logo-badges",
+        "Logo System",
+        "Badges & Favicon",
+        lambda c: c.has_logo,
+        _pg_logo_badges,
         ghost="Favicon, avatar, and seal — the mark at its smallest.",
     ),
     PageSpec("palette", "Color & Type", "Brand Color Palette", _always, _pg_palette),
     PageSpec("color-usage", "Color & Type", "Color Usage", _always, _pg_color_usage),
     PageSpec("tints", "Color & Type", "Tints & Shades", _always, _pg_tints),
     PageSpec("typography", "Color & Type", "Typography", _always, _pg_typography),
-    PageSpec(
-        "type-commandments", "Color & Type", "Type Commandments", _always, _pg_commandments
-    ),
+    PageSpec("type-commandments", "Color & Type", "Type Commandments", _always, _pg_commandments),
     PageSpec("pattern", "Visual Identity", "Pattern System", _always, _pg_pattern),
     PageSpec(
-        "imagery", "Visual Identity", "Imagery",
+        "imagery",
+        "Visual Identity",
+        "Imagery",
         lambda c: bool(c.ident.imagery_essence or c.ident.imagery_rules),
         _pg_imagery,
         ghost="Your visual essence and the rules any photographer can follow.",
     ),
     PageSpec(
-        "photography", "Visual Identity", "Photography Boards",
-        _never, lambda c: "",
-        ghost="Art-direction boards from your own campaigns.", future=True,
+        "photography",
+        "Visual Identity",
+        "Photography Boards",
+        _never,
+        lambda c: "",
+        ghost="Art-direction boards from your own campaigns.",
+        future=True,
     ),
     PageSpec("stationery", "Touchpoints", "Stationery", _always, _pg_stationery),
     PageSpec("social-kit", "Touchpoints", "Social Kit", _always, _pg_social),
     PageSpec("banner-poster", "Touchpoints", "Banner & Poster", _always, _pg_banner),
     PageSpec("presentation", "Touchpoints", "Presentation", _always, _pg_presentation),
     PageSpec(
-        "signage", "Touchpoints", "Signage & Environments",
-        _never, lambda c: "",
-        ghost="Storefront, wayfinding, and environment graphics.", future=True,
+        "signage",
+        "Touchpoints",
+        "Signage & Environments",
+        _never,
+        lambda c: "",
+        ghost="Storefront, wayfinding, and environment graphics.",
+        future=True,
     ),
     PageSpec("close", "Foundations", "Consistency", _always, _pg_close, "dark"),
 ]
@@ -739,21 +801,25 @@ def book_manifest(
     for spec in MASTER_MAP:
         if spec.id == "tenets" and spec.has(ctx):
             for i, tenet in enumerate(ctx.ident.tenets):
-                out.append({
-                    "id": f"tenet-{i}",
-                    "chapter": spec.chapter,
-                    "title": f"Tenet: {tenet.name}",
-                    "filled": True,
-                    "future": False,
-                })
+                out.append(
+                    {
+                        "id": f"tenet-{i}",
+                        "chapter": spec.chapter,
+                        "title": f"Tenet: {tenet.name}",
+                        "filled": True,
+                        "future": False,
+                    }
+                )
             continue
-        out.append({
-            "id": spec.id,
-            "chapter": spec.chapter,
-            "title": spec.title,
-            "filled": spec.has(ctx),
-            "future": spec.future,
-        })
+        out.append(
+            {
+                "id": spec.id,
+                "chapter": spec.chapter,
+                "title": spec.title,
+                "filled": spec.has(ctx),
+                "future": spec.future,
+            }
+        )
     return out
 
 
@@ -823,17 +889,21 @@ def build_brand_book_html(
         if spec.id == "tenets":
             for i, tenet in enumerate(ctx.ident.tenets):
                 body = _pg_tenet(ctx, i)
-                pages.append((
-                    spec.chapter,
-                    f"Tenet: {tenet.name}",
-                    f'<section class="pg dark">{body}</section>',
-                ))
+                pages.append(
+                    (
+                        spec.chapter,
+                        f"Tenet: {tenet.name}",
+                        f'<section class="pg dark">{body}</section>',
+                    )
+                )
             continue
-        pages.append((
-            spec.chapter,
-            spec.title,
-            f'<section class="pg {spec.cls}">{spec.body(ctx)}</section>',
-        ))
+        pages.append(
+            (
+                spec.chapter,
+                spec.title,
+                f'<section class="pg {spec.cls}">{spec.body(ctx)}</section>',
+            )
+        )
 
     # Insert dark dividers before each represented chapter.
     chapters_present = {chapter for chapter, _, _ in pages}
@@ -876,9 +946,7 @@ def build_brand_book_html(
     return (
         "<!doctype html><html><head><meta charset='utf-8'>"
         f"<title>{_esc(company)} — Brand Guidelines</title>"
-        f"<style>{_book_css(theme)}</style></head><body>"
-        + "".join(pages_html)
-        + "</body></html>"
+        f"<style>{_book_css(theme)}</style></head><body>" + "".join(pages_html) + "</body></html>"
     )
 
 

@@ -14,8 +14,7 @@
 <br>
 
 [![CI](https://img.shields.io/github/actions/workflow/status/korje-debel/content-engine/ci.yml?branch=main&style=flat-square&label=CI&labelColor=1c1c1c)](https://github.com/korje-debel/content-engine/actions/workflows/ci.yml)
-[![PyPI](https://img.shields.io/pypi/v/content-engine?style=flat-square&labelColor=1c1c1c&color=0E5A46)](https://pypi.org/project/content-engine/)
-[![Python](https://img.shields.io/pypi/pyversions/content-engine?style=flat-square&labelColor=1c1c1c)](https://pypi.org/project/content-engine/)
+[![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-0E5A46?style=flat-square&labelColor=1c1c1c)](pyproject.toml)
 [![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square&labelColor=1c1c1c)](LICENSE)
 [![Ruff](https://img.shields.io/badge/lint-ruff-261230?style=flat-square&labelColor=1c1c1c)](https://github.com/astral-sh/ruff)
 [![Checked with pyright](https://img.shields.io/badge/types-pyright-0E5A46?style=flat-square&labelColor=1c1c1c)](https://github.com/microsoft/pyright)
@@ -46,11 +45,11 @@ Producing a company's documents means starting from a blank page, retyping the s
 ## Install
 
 ```bash
-pip install content-engine                 # core: brain + markdown/HTML + OpenRouter
-pip install "content-engine[llm]"          # + Anthropic provider & web-search research
-pip install "content-engine[pdf]"          # + PDF export  (then: playwright install chromium)
-pip install "content-engine[mcp]"          # + MCP server
-pip install "content-engine[api]"          # + HTTP API
+pip install "git+https://github.com/korje-debel/content-engine"                 # core: brain + markdown/HTML + OpenRouter
+pip install "content-engine[llm] @ git+https://github.com/korje-debel/content-engine"          # + Anthropic provider & web-search research
+pip install "content-engine[pdf] @ git+https://github.com/korje-debel/content-engine"          # + PDF export  (then: playwright install chromium)
+pip install "content-engine[mcp] @ git+https://github.com/korje-debel/content-engine"          # + MCP server
+pip install "content-engine[api] @ git+https://github.com/korje-debel/content-engine"          # + HTTP API
 ```
 
 > [!TIP]

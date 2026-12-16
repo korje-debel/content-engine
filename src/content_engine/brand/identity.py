@@ -213,8 +213,7 @@ def brand_completeness(brand_dir: Path, has_logo: bool, has_book: bool) -> dict:
     name_set = bool(identity and identity.everyday_name)
     archetypes_set = bool(identity and (identity.archetypes or identity.archetype_name))
     story_set = bool(
-        identity
-        and (identity.vision or identity.purpose or identity.mission or identity.values)
+        identity and (identity.vision or identity.purpose or identity.mission or identity.values)
     )
     essence_set = bool(identity and (identity.essence or identity.tagline))
 

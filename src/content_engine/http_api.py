@@ -157,9 +157,7 @@ def build_app():
 
     @app.post("/brand/identity")
     def brand_identity_put(body: dict = Body(...)):
-        return _guard(
-            service.put_brand_identity, _confine(body["workspace"]), body["identity"]
-        )
+        return _guard(service.put_brand_identity, _confine(body["workspace"]), body["identity"])
 
     @app.post("/brand/book/render")
     def brand_book_render(body: dict = Body(...)):
