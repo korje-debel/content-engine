@@ -8,6 +8,8 @@ work with the SDK absent. Credentials resolve the SDK's usual way: an
 
 from __future__ import annotations
 
+import importlib
+
 from content_engine.errors import LLMError
 
 DEFAULT_MODEL = "claude-opus-4-8"
@@ -23,7 +25,9 @@ class AnthropicClient:
         if self._client is not None:
             return self._client
         try:
-            import anthropic
+            # This module is itself named anthropic, so load the SDK by name to keep
+            # type checkers from resolving the import to this file.
+            anthropic = importlib.import_module("anthropic")
         except ImportError as exc:
             raise LLMError(
                 "The Anthropic client needs the SDK. Install it with "

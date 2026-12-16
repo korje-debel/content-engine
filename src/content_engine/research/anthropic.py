@@ -8,6 +8,7 @@ scraper, no second API key. The `anthropic` SDK is an optional dependency
 
 from __future__ import annotations
 
+import importlib
 import json
 
 from content_engine.brain import Confidence
@@ -35,7 +36,9 @@ class AnthropicWebResearcher:
         if self._client is not None:
             return self._client
         try:
-            import anthropic
+            # This module is itself named anthropic, so load the SDK by name to keep
+            # type checkers from resolving the import to this file.
+            anthropic = importlib.import_module("anthropic")
         except ImportError as exc:
             raise LLMError(
                 "Web research needs the Anthropic SDK. Install with "
