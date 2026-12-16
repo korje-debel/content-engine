@@ -12,6 +12,7 @@ Output layout: ``brand/touchpoints/<id>.<ext>`` per asset.
 from __future__ import annotations
 
 import html as html_mod
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -291,7 +292,7 @@ def presentation_cover_html(c: _Ctx) -> str:
 
 
 #: Every touchpoint the generator produces, with its builder.
-TOUCHPOINTS: list[tuple[TouchpointSpec, callable]] = [  # noqa: UP006
+TOUCHPOINTS: list[tuple[TouchpointSpec, Callable[[_Ctx], str]]] = [
     (LETTERHEAD, letterhead_html),
     (BUSINESS_CARD, business_card_html),
     (EMAIL_SIGNATURE, email_signature_html),
